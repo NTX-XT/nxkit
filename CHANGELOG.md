@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.2 (2026-11-30)
+
+Docs, licence and connector only. The component pack and the showcase solution are unchanged from 0.5.1.
+
+- MIT licence added: free to use and change, provided as is with no warranty.
+- Share Access connector v1.2: one file for every region. You type the tenant region (`us`, `eu`, `uk`, `au` or `ca`) when you create the connection, and the Xtension sends its calls to that region's host. The old advice to edit the host in the JSON is gone.
+- Screenshots in the README.
+- `nxkit-all-files.zip` in the release: the pack, showcase, design system, connector, licence and the install guide as Markdown and PDF.
+
 ## 0.5.1 (2026-11-30)
 
 From a clean install of 0.5.0 on an empty tenant, using only the GitHub files.

@@ -18,10 +18,24 @@ The Share access component never grants access itself. When someone shares a pag
 ## Set it up
 
 1. In Nintex Automation Cloud, create a **client app** (authorisation code flow) limited to the `nc:user:manage` and `nc:group:manage` scopes. The connector signs in with it, so the connection can't touch workflows, instances or tasks.
-2. **Integrations > Xtensions**, add a new Xtension from `nxkit-share-access-connector-v1.1.json`, with the icon from this folder.
-3. Create a connection with the client app's details and your **tenant location**.
+2. **Integrations > Xtensions**, add a new Xtension from `nxkit-share-access-connector-v1.2.json`, with the icon from this folder.
+3. Create a connection with the client app's details and your **tenant region**: `us`, `eu`, `uk`, `au` or `ca`.
 4. Build the share workflow with a component workflow start, then point the Share access component's *What Share starts* properties at it.
 
-**Region:** the definition's host is `us.nintex.io`. For a tenant in another region, change `host` in the JSON to that region's host (for example `eu.nintex.io` or `au.nintex.io`) before you import it. Only the US host has been tested.
+## Regions
+
+One file works in every region. The region is a setting on the connection, not in the file: the definition's `x-ntx-host` is `{{tenant_location}}.nintex.io`, so each connection sends its calls to the host for the region you type when you create it.
+
+| Tenant region | Type | Calls go to |
+| --- | --- | --- |
+| United States | `us` | `us.nintex.io` |
+| Europe | `eu` | `eu.nintex.io` |
+| United Kingdom | `uk` | `uk.nintex.io` |
+| Australia | `au` | `au.nintex.io` |
+| Canada | `ca` | `ca.nintex.io` |
+
+If you're not sure of the region, ask your Nintex admin or check the tenant's region in Nintex Customer Central. A wrong region shows up as 401 or 404 errors from every action; fix it by editing the connection, not the Xtension.
+
+Tested on a US tenant. Other regions use the same mechanism but haven't been run end to end yet, so try one share before you demo it.
 
 No client ids or secrets are in this file; each tenant uses its own client app.

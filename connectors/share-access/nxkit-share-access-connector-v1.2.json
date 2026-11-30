@@ -3,7 +3,7 @@
   "info": {
     "title": "NX Kit Share Access (client app)",
     "description": "The few user management actions a share-access workflow needs: look up a user, find users by email (an empty list, not an error, when there are none), add a Participant, read a group, add a user to a group and remove a user from a group. It cannot delete users or groups, change roles, or create anything above Participant. This variant signs in with a Nintex Workflow client app (authorisation code flow) limited to the nc:user:manage and nc:group:manage scopes, so the connection cannot touch workflows, instances or tasks.",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "host": "us.nintex.io",
   "x-ntx-host": "{{tenant_location}}.nintex.io",
@@ -32,8 +32,8 @@
         "properties": {
           "tenant_location": {
             "type": "string",
-            "title": "Tenant location",
-            "description": "Your tenant's region: us = West US, eu = North Europe, au = Australia, ca = Canada, uk = United Kingdom"
+            "title": "Tenant region (us, eu, uk, au or ca)",
+            "description": "Lower case, two letters. The region your Nintex Automation Cloud tenant runs in: us = United States, eu = Europe, uk = United Kingdom, au = Australia, ca = Canada. Every action calls https://<region>.nintex.io, so a wrong region fails with 401 or 404."
           }
         }
       }

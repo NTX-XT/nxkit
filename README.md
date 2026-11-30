@@ -6,16 +6,30 @@ They cover the things presales and builders keep hand-coding with inline JavaScr
 
 > **Status: beta, field-built.** NX Kit was built by the Nintex partner team for demos and proofs of concept. It isn't a supported Nintex product. Test it in your own tenant before you show it to a customer, and raise problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).
 
+## What it looks like
+
+The showcase app (included) has a page per component with live sample data for a fictional company.
+
+| | |
+| --- | --- |
+| ![Showcase home](docs/images/showcase-home.jpg) | ![Kanban board](docs/images/kanban-board.jpg) |
+| **Showcase home.** One page per component, each with a live example and setup notes. | **Kanban board.** Drag cards between status columns, with allowed moves and work-in-progress limits. |
+| ![KPI tiles and trend chart](docs/images/dashboard-tiles-and-charts.jpg) | ![Roadmap](docs/images/roadmap.jpg) |
+| **KPI tiles, trend chart and chip filter.** The chips filter every tile and chart on the page. | **Roadmap.** Lanes, periods and a today marker; thirteen themes. |
+| ![Map](docs/images/map.jpg) | ![Properties panel](docs/images/properties-panel.jpg) |
+| **Map.** Records as points coloured by status, using OpenStreetMap tiles. | **Properties panel.** Everything is set here: lists like the board's columns are entered a row at a time. |
+
 ## What's in a release
 
-Download these from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest). They're also in this repo under `dist/`, `design-system/` and `connectors/`.
+Download these from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest), or take `nxkit-all-files.zip`, which has all of them plus the install guide (PDF and Markdown) and the licence. They're also in this repo under `dist/`, `design-system/` and `connectors/`.
 
 | File | What it is | Needed? |
 | --- | --- | --- |
 | `nxkit.zip` | The component pack: all 25 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
 | `nxkit-showcase-v0.5.1.zip` | Solution package: the NX Kit showcase app, ten sample tables and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
-| `nxkit-share-access-connector-v1.1.json` | Xtension for the Share access component's workflow | Only if you use Share access |
+| `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
+| `nxkit-install-guide.pdf` | The install guide, [docs/INSTALL.md](docs/INSTALL.md), as a PDF to hand on | Handy |
 
 ## Quick start
 
@@ -78,3 +92,7 @@ To regenerate the reference after changing a schema: `node docs/generate-referen
 ## Changes
 
 See [CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Use it, change it and share it. It comes as is, with no warranty and no support commitment from Nintex.

@@ -1,6 +1,6 @@
 # NX Kit install and user guide
 
-Version 0.5.1. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest).
+Version 0.5.2. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF. The pack and the showcase solution are unchanged since 0.5.1, so the showcase file is still `nxkit-showcase-v0.5.1.zip` and the app shows Version 0.5.1.
 
 ## Before you start
 
@@ -91,6 +91,8 @@ On the composer canvas a component shows only its name; Preview the page to see 
 
 The Share access component never grants access itself; it starts a workflow you build. That workflow needs user and group actions, which come from the connector in [`connectors/share-access`](../connectors/share-access/README.md).
 
+The connector works in any region. When you create its connection, type your tenant's region (`us`, `eu`, `uk`, `au` or `ca`) in **Tenant region**, and every action calls that region's API. If the actions fail with 401 or 404, the region is probably wrong: edit the connection, not the Xtension.
+
 ## Update or remove the pack
 
 - Before any change, keep a copy: **Apps > Files > Component packs**, the pack's menu (three dots), **Download**.
@@ -119,3 +121,7 @@ Tested on a page in use: after Delete and Import the page rendered exactly as be
 | Showcase examples are empty | The package doesn't carry table rows | On Home, select Load sample data |
 | "Load not permitted" on a showcase page | The page isn't part of the NX Kit app, or the tables sit outside its solution | Open the page from the NX Kit app; keep the app and its tables in the same solution |
 | Showcase links or the side menu go to Page not found | The app's URL was changed from `/nx-kit` | Set the app URL back to `/nx-kit` in the app's settings |
+
+## Licence and support
+
+NX Kit is MIT licensed (see [LICENSE](../LICENSE)). It's provided as is, with no warranty, and it isn't a supported Nintex product. Raise problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).
