@@ -1,14 +1,21 @@
 # Changelog
 
-## 0.3.0 (2026-11-18)
+## 0.5.0 (2026-11-30)
 
-First public release.
+First public release on GitHub.
 
-- Component pack `nxkit` with 25 components.
-- Showcase solution package: the NX Kit app at `/nx-kit`, ten sample tables, an approval workflow, a docs page per component and a Load sample data card on Home.
+- Component pack `nxkit` with 25 components (unchanged from the pack used in 0.3.0 and 0.4.0).
+- Showcase: Home and Getting started show the version and link here; the guide names the release files; the Updates page says where new versions are published.
 - Nintex Textura design system export.
 - Share Access connector v1.1, which adds "Find users in tenant" so a share workflow can check whether someone already exists without an error.
+- Docs: install guide, and a component reference generated from the schemas.
+
+## Earlier showcase builds (not published here)
+
+- 0.4.0 (2026-11-18): app renamed NX Kit at `/nx-kit`, every page has its own app URL, docs pages list required properties per component, guide updated.
+- 0.3.0 (2026-11-18): full showcase with the ten sample tables and the published approval workflow, started by the Action bar's Start approval button (never by loading sample data).
+- 0.2.0 (2026-11-17): Sample data card on Home, Component usage admin page, tested install guide.
 
 ## Versioning
 
-The pack version is in the release file name, not inside the pack. Each release gets a `vX.Y.Z` tag here, and the zip names carry the same number, so you can tell which copy a tenant has from the file it was imported from.
+The version is in the release file names and on the showcase Home and Getting started pages. Each release gets a `vX.Y.Z` tag here with the same number, so you can tell which copy a tenant has.

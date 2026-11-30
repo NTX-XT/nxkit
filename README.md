@@ -12,14 +12,14 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 
 | File | What it is | Needed? |
 | --- | --- | --- |
-| `nxkit-pack-v0.3.0.zip` | The component pack: all 25 components | Yes |
+| `nxkit-pack-v0.5.0.zip` | The component pack: all 25 components | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
-| `nxkit-showcase-v0.3.0.zip` | Solution package: the NX Kit showcase app, ten sample tables and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
+| `nxkit-showcase-v0.5.0.zip` | Solution package: the NX Kit showcase app, ten sample tables and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.1.json` | Xtension for the Share access component's workflow | Only if you use Share access |
 
 ## Quick start
 
-1. In your tenant, open **Apps > Files > Component packs (Beta)**, select **Import** and choose `nxkit-pack-v0.3.0.zip`. It appears as `nxkit`, active.
+1. In your tenant, open **Apps > Files > Component packs (Beta)**, select **Import** and choose `nxkit-pack-v0.5.0.zip`. It appears as `nxkit`, active.
 2. Optional: **Apps > Design Systems**, the menu beside Create design system, **Import** the Textura file.
 3. Optional: **Solutions > Import** the showcase package, open `https://<your tenant>.nintex.app/nx-kit`, and select **Load sample data** on the Home page.
 4. In any page's composer, search the Components pane for a component (try *Kanban*). NX Kit components are listed under Custom Components.

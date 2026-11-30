@@ -1,6 +1,6 @@
 # NX Kit install and user guide
 
-Version 0.3.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest).
+Version 0.5.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest).
 
 ## Before you start
 
@@ -14,7 +14,7 @@ Version 0.3.0. Get the files from the [latest release](https://github.com/NTX-XT
 
 1. Sign in to your tenant and open **Apps**, then **Files** in the left menu.
 2. Choose the **Component packs (Beta)** tab.
-3. Select **Import** and choose `nxkit-pack-v0.3.0.zip`.
+3. Select **Import** and choose `nxkit-pack-v0.5.0.zip`.
 4. Wait for the pack to appear in the list as `nxkit`, marked active.
 
 That's all 25 components installed. They're available on every page in the tenant from now on.
@@ -39,7 +39,7 @@ Optional. The showcase is a home page, this guide and one docs page per componen
 
 1. Install the component pack and the Textura design system first.
 2. Open **Solutions** in the left menu and select **Import** (on a tenant with no solutions yet, it's the *Import an existing file* card).
-3. Choose `nxkit-showcase-v0.3.0.zip`, give the solution a name and select **Import**. It takes under a minute.
+3. Choose `nxkit-showcase-v0.5.0.zip`, give the solution a name and select **Import**. It takes under a minute.
 4. Open `https://<your tenant>.nintex.app/nx-kit` (Apps > NX Kit also gets you there) and load the sample data (next section).
 
 The import brings the app, the ten tables and the approval workflow, and keeps the tables' ids, so the pages find their tables with no setup. It doesn't bring rows, hence the sample data step. The package's export details name the person and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
