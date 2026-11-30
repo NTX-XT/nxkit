@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-11-30)
+
+From a clean install of 0.5.0 on an empty tenant, using only the GitHub files.
+
+- The pack file is now `nxkit.zip`. Import only accepts letters, numbers, dashes and underscores in the file name, and silently did nothing with `nxkit-pack-v0.5.0.zip`. The pack itself is unchanged.
+- Guide (in the app and here): keep the pack's file name; publish the approval workflow after import (it arrives as a draft); the placeholder design system can clone any style; sample data takes a minute or two.
+
 ## 0.5.0 (2026-11-30)
 
 First public release on GitHub.
