@@ -50,13 +50,59 @@ The pack has no references to any particular tenant. Components read data throug
 
 ## Components
 
-| Group | Components |
-| --- | --- |
-| Work and tasks | Workflow task panel, Stage tracker, Kanban board, Action bar, SLA countdown, Process map |
-| Data display | KPI tile, Trend chart, Chip filter, Timeline, Roadmap, Event calendar, Map, Address finder, People, Rating, Progress ring |
-| Forms and capture | Signature pad, Barcode scanner, Fill from a document |
-| Collaboration | Comments thread, Share access |
-| Integrations and AI | AI suggestion card, eSign launcher, Connect card |
+All 25 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each.
+
+### Work and tasks
+
+| Component | What it does | Tag |
+| --- | --- | --- |
+| [Workflow task panel](docs/COMPONENTS.md#nx-kit-workflow-task-panel) | Lists the signed-in user's tasks for one workflow, completes them in place with outcome buttons and opens the next one, so people don't leave the app. | `nxkit__taskpanel` |
+| [Stage tracker](docs/COMPONENTS.md#nx-kit-stage-tracker) | Shows where a record is in its process: each stage with dates and people taken from its history, and a target per stage. | `nxkit__stages` |
+| [Kanban board](docs/COMPONENTS.md#nx-kit-kanban-board) | Status columns of cards you drag between (or move with a menu), with allowed moves, work-in-progress limits, badges and saving on move. | `nxkit__kanban` |
+| [Action bar](docs/COMPONENTS.md#nx-kit-action-bar) | Buttons that run action sequences, start workflows or open links, and hide themselves from people who can't edit the record. | `nxkit__actions` |
+| [SLA countdown](docs/COMPONENTS.md#nx-kit-sla-countdown) | Due in, overdue, met or breached, shown as a badge, a progress bar or a list of the most urgent records. | `nxkit__sla` |
+| [Process map](docs/COMPONENTS.md#nx-kit-process-map) | Draws a process as swimlanes or steps from JSON (a file, the property itself, or one process per table row), inline or in a side panel, with objective, triggers and targets. | `nxkit__processmap` |
+
+### Data display
+
+| Component | What it does | Tag |
+| --- | --- | --- |
+| [KPI tile](docs/COMPONENTS.md#nx-kit-kpi-tile) | One number from a model: all, open, overdue, due soon, or opened or closed in the last N days, counted or summed, with the change on the previous period and a target colour. | `nxkit__kpi` |
+| [Trend chart](docs/COMPONENTS.md#nx-kit-trend-chart) | Line or bar chart of counts or sums by week, month or quarter: one series, two (for example opened against closed), or one split by a field. | `nxkit__trend` |
+| [Chip filter](docs/COMPONENTS.md#nx-kit-chip-filter) | Clickable chips with row counts, one per value of a field (site, status, owner), that filter a model and up to four more, so tiles, charts and lists change together. | `nxkit__chips` |
+| [Timeline](docs/COMPONENTS.md#nx-kit-timeline) | Workflow and task history, or any dated records, in five layouts: vertical rail, alternating, cards, compact list and horizontal strip. | `nxkit__timeline` |
+| [Roadmap](docs/COMPONENTS.md#nx-kit-roadmap) | Roadmap by dates or by columns such as Now, Next, Later, with lanes, status colours and a today marker, plus a company history layout. Thirteen themes. | `nxkit__roadmap` |
+| [Calendar](docs/COMPONENTS.md#nx-kit-calendar) | Month, week, day and agenda views of dated records. Drag an event to reschedule it. | `nxkit__calendar` |
+| [Map](docs/COMPONENTS.md#nx-kit-map) | Records as points on a map, coloured by a field, with popups, an optional list beside it and grouping of nearby points. OpenStreetMap tiles by default. *Outside service.* | `nxkit__map` |
+| [Address finder](docs/COMPONENTS.md#nx-kit-address-finder) | Address search box that saves the address, coordinates, suburb, state, postcode and country to the record. *Outside service.* | `nxkit__address` |
+| [People](docs/COMPONENTS.md#nx-kit-people) | The people on a record, or one per row, as an overlapping avatar stack, a list with roles, or chips. Names link to email. | `nxkit__people` |
+| [Rating](docs/COMPONENTS.md#nx-kit-rating) | Rate a record with stars, hearts or circles, or show the average across rows with a bar per score. | `nxkit__rating` |
+| [Progress ring](docs/COMPONENTS.md#nx-kit-progress-ring) | Progress as a ring, half-circle gauge or bar: a field against a target, the share of rows that are done, or a row count. Colours by thresholds. | `nxkit__progress` |
+
+### Forms and capture
+
+| Component | What it does | Tag |
+| --- | --- | --- |
+| [Signature pad](docs/COMPONENTS.md#nx-kit-signature-pad) | Sign on screen with a finger, pen or mouse; the signature, name and time are saved to the record. | `nxkit__signature` |
+| [Barcode scanner](docs/COMPONENTS.md#nx-kit-barcode-scanner) | Scan a barcode or QR code with the camera or from a photo, or type it. Then find the matching record, write the code to a field, run an action sequence or open a link. Has a stocktake mode. *Outside service.* | `nxkit__scanner` |
+| [Fill from a document](docs/COMPONENTS.md#nx-kit-fill-from-a-document) | Reads a PDF, photo or pasted text and offers the details it found beside the current values, to accept one by one. *Outside service.* | `nxkit__docfill` |
+
+### Collaboration
+
+| Component | What it does | Tag |
+| --- | --- | --- |
+| [Comments thread](docs/COMPONENTS.md#nx-kit-comments-thread) | Comments on a record with replies and @mentions. People can edit or delete their own. | `nxkit__comments` |
+| [Share access](docs/COMPONENTS.md#nx-kit-share-access) | Share a page with a colleague who has no access yet. It starts your workflow, which sets up access and emails the link. Uses the Share Access connector. | `nxkit__share` |
+
+### Integrations and AI
+
+| Component | What it does | Tag |
+| --- | --- | --- |
+| [AI suggestion card](docs/COMPONENTS.md#nx-kit-ai-suggestion-card) | An AI result on a record, with confidence, reasoning and an alternative. Nothing changes until someone accepts it. | `nxkit__aisuggest` |
+| [eSign launcher](docs/COMPONENTS.md#nx-kit-esign-launcher) | Signing status and a Sign now button. Opens the signing page and watches the record until it's signed. | `nxkit__esign` |
+| [Connect card](docs/COMPONENTS.md#nx-kit-connect-card) | Links the user's account to another app: says what the link allows, opens the app's connect page and watches until the link is made. | `nxkit__connect` |
+
+*Outside service* means the component loads code or data from the internet at run time; see [Outside services](#outside-services).
 
 How the properties work, on every component:
 
