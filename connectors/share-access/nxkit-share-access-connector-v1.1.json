@@ -1,0 +1,540 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "NX Kit Share Access (client app)",
+    "description": "The few user management actions a share-access workflow needs: look up a user, find users by email (an empty list, not an error, when there are none), add a Participant, read a group, add a user to a group and remove a user from a group. It cannot delete users or groups, change roles, or create anything above Participant. This variant signs in with a Nintex Workflow client app (authorisation code flow) limited to the nc:user:manage and nc:group:manage scopes, so the connection cannot touch workflows, instances or tasks.",
+    "version": "1.1.0"
+  },
+  "host": "us.nintex.io",
+  "x-ntx-host": "{{tenant_location}}.nintex.io",
+  "basePath": "/tenants/v1",
+  "schemes": [
+    "https"
+  ],
+  "x-ntx-render-version": 2,
+  "securityDefinitions": {
+    "Oauth2": {
+      "type": "oauth2",
+      "flow": "accessCode",
+      "authorizationUrl": "https://auth.nintexcloud.com/connect/authorize?resource=urn:nc",
+      "tokenUrl": "https://auth.nintexcloud.com/connect/token",
+      "scopes": {
+        "openid": "Sign in",
+        "offline_access": "Keep the connection alive with refresh tokens",
+        "nc:user:manage": "Read and add users",
+        "nc:group:manage": "Read groups and change group membership"
+      },
+      "x-ntx-connection-properties": {
+        "type": "object",
+        "required": [
+          "tenant_location"
+        ],
+        "properties": {
+          "tenant_location": {
+            "type": "string",
+            "title": "Tenant location",
+            "description": "Your tenant's region: us = West US, eu = North Europe, au = Australia, ca = Canada, uk = United Kingdom"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "Oauth2": [
+        "openid",
+        "offline_access",
+        "nc:user:manage",
+        "nc:group:manage"
+      ]
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/users": {
+      "post": {
+        "operationId": "createUser",
+        "summary": "Add a Participant to the tenant",
+        "x-ntx-summary": "Add a Participant to the tenant",
+        "description": "Add a new user with the Participant role. The user receives an invitation email.",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "$ref": "#/definitions/userResponse"
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "x-ntx-summary": "User details",
+            "schema": {
+              "$ref": "#/definitions/createUser"
+            }
+          }
+        ]
+      },
+      "get": {
+        "operationId": "findUsers",
+        "summary": "Find users in tenant",
+        "x-ntx-summary": "Find users in tenant",
+        "description": "List users whose details match the search text. Returns an empty list when nobody matches.",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "type": "string",
+            "required": true,
+            "description": "Text to match, such as an exact email address",
+            "x-ntx-summary": "Search text"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/userList"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}": {
+      "get": {
+        "operationId": "getUser",
+        "summary": "Get a user in tenant",
+        "x-ntx-summary": "Get a user in tenant",
+        "description": "Get one user by id or exact email address",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/userResponse"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "description": "Unique Id of the user, or the user's exact email address",
+            "x-ntx-summary": "User Id"
+          }
+        ]
+      }
+    },
+    "/groups/{groupId}": {
+      "get": {
+        "operationId": "getGroup",
+        "summary": "Get a group in tenant",
+        "x-ntx-summary": "Get a group in tenant",
+        "description": "Get one group and its members",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/groupInTenant"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "description": "Unique Id of the group",
+            "x-ntx-summary": "Group Id"
+          }
+        ]
+      }
+    },
+    "/groups/{groupId}/users": {
+      "post": {
+        "operationId": "addUsersToGroup",
+        "summary": "Add users into group",
+        "x-ntx-summary": "Add users into group",
+        "description": "Add one or more users to a group. Existing members are kept.",
+        "responses": {
+          "200": {
+            "description": "Ok",
+            "schema": {
+              "$ref": "#/definitions/groupsInTenantObject"
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "description": "Unique Id of the group",
+            "x-ntx-summary": "Group Id"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "x-ntx-summary": "Users to add",
+            "schema": {
+              "$ref": "#/definitions/updateUsersInGroup"
+            }
+          }
+        ]
+      }
+    },
+    "/groups/{groupId}/users/{userId}": {
+      "delete": {
+        "operationId": "removeUserFromGroup",
+        "summary": "Delete a user from group",
+        "x-ntx-summary": "Delete a user from group",
+        "description": "Remove one user from a group",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "schema": {
+              "$ref": "#/definitions/errorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "description": "Unique Id of the group",
+            "x-ntx-summary": "Group Id"
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "type": "string",
+            "required": true,
+            "description": "Unique Id of the user, or the user's exact email address",
+            "x-ntx-summary": "User Id"
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "errorResponse": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        }
+      }
+    },
+    "createUser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "x-ntx-summary": "Email"
+        },
+        "firstName": {
+          "type": "string",
+          "x-ntx-summary": "First name"
+        },
+        "lastName": {
+          "type": "string",
+          "x-ntx-summary": "Last name"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "participant"
+          ],
+          "x-ntx-summary": "Role",
+          "default": "participant"
+        }
+      },
+      "required": [
+        "email",
+        "firstName",
+        "lastName",
+        "role"
+      ]
+    },
+    "userResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "isGuest": {
+          "type": "boolean"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "baseUser": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique Id of the user, or the user's exact email address",
+          "x-ntx-summary": "User Id or email"
+        },
+        "isOwner": {
+          "type": "boolean",
+          "x-ntx-summary": "Is an owner of the group"
+        },
+        "isMember": {
+          "type": "boolean",
+          "x-ntx-summary": "Is a member of the group"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "groupsInTenantObject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/baseUser"
+          }
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string"
+        }
+      }
+    },
+    "updateUsersInGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "users": {
+          "type": "array",
+          "x-ntx-summary": "Users",
+          "items": {
+            "$ref": "#/definitions/baseUser"
+          }
+        }
+      },
+      "required": [
+        "users"
+      ]
+    },
+    "groupInTenant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "tenantId": {
+          "type": "string"
+        },
+        "organizationId": {
+          "type": "string"
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/userInGroupInTenant"
+          }
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string"
+        }
+      }
+    },
+    "userInGroupInTenant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "isOwner": {
+          "type": "boolean"
+        },
+        "isMember": {
+          "type": "boolean"
+        },
+        "email": {
+          "type": "string"
+        },
+        "firstName": {
+          "type": "string"
+        },
+        "lastName": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "userList": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/userResponse"
+      }
+    }
+  }
+}
