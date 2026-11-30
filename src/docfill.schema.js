@@ -3,6 +3,8 @@
 // Read an invoice, quote, form or report and offer to fill the record from it.
 // The reading is in the browser; the extraction is a workflow (e.g. calling an
 // agentflow) or action sequence the builder supplies, which writes JSON back.
+// The document can come from the user's device, from pasted text, or from a
+// Tables file field already on the record (Apps 17.14.2+).
 
 const DATA = "Data", RUN = "Extraction", DISPLAY = "Display", BEHAVIOUR = "Behaviour", TEXT = "Text";
 
@@ -30,6 +32,7 @@ let schema = {
     resultField: { type: "field", category: DATA, label: "Result field (long text; the extraction writes JSON here)", default: "" },
     ...slots("detail", 10, "Data", [["Key", { type: "string", label: "Detail {n}: its name in the extraction result" }], ["Field", { type: "field", label: "Detail {n}: field to fill" }], ["Label", { type: "string", label: "Detail {n}: label (blank = the field name)" }]]),
     fieldMap: { showInBuilder: false, type: "string", category: DATA, label: "Field map (jsonKey=field|Label, ...)", default: "" },
+    fileField: { type: "field", category: DATA, label: "Offer documents already in this file field (optional)", default: "" },
     confidenceKey: { type: "string", category: DATA, label: "JSON key holding confidence (optional)", default: "confidence" },
 
     // ---- Extraction ----
@@ -49,6 +52,8 @@ let schema = {
     showText: { type: "boolean", category: DISPLAY, label: "Let users see the text that was read", default: true },
 
     // ---- Behaviour ----
+    allowUpload: { type: "boolean", category: BEHAVIOUR, label: "Let users choose a document from their device", default: true },
+    attachUpload: { type: "boolean", category: BEHAVIOUR, label: "Attach a document from the device to the file field when values are used", default: false },
     allowPaste: { type: "boolean", category: BEHAVIOUR, label: "Allow pasting text", default: true },
     allowOcr: { type: "boolean", category: BEHAVIOUR, label: "Read photos and scans (OCR in the browser, slower)", default: false },
     ocrLang: { type: "string", category: BEHAVIOUR, label: "OCR language", default: "eng" },
@@ -61,6 +66,12 @@ let schema = {
     // ---- Text ----
     textChoose: { type: "string", category: TEXT, label: "Choose file button", default: "Choose a document" },
     textPaste: { type: "string", category: TEXT, label: "Paste button", default: "Paste text instead" },
+    textOnRecord: { type: "string", category: TEXT, label: "Heading for the record's documents", default: "Documents on this record" },
+    textRead: { type: "string", category: TEXT, label: "Read button (record document)", default: "Read" },
+    textOpening: { type: "string", category: TEXT, label: "Opening a record document ({name})", default: "Opening {name}..." },
+    textNoFiles: { type: "string", category: TEXT, label: "No documents on the record", default: "No documents on this record yet." },
+    textAttached: { type: "string", category: TEXT, label: "Attached ({name})", default: "{name} attached to the record." },
+    textNoFileSupport: { type: "string", category: TEXT, label: "File field not available", default: "The file field needs Nintex Apps 17.14.2 or later and a Tables file column." },
     textPastePlaceholder: { type: "string", category: TEXT, label: "Paste box placeholder", default: "Paste the document text here" },
     textPasted: { type: "string", category: TEXT, label: "Pasted text name", default: "Pasted text" },
     textReading: { type: "string", category: TEXT, label: "Reading", default: "Reading the document..." },

@@ -60,6 +60,7 @@ let styles = {
       "nx-sg-line": { position: "absolute", left: "24px", right: "24px", bottom: "28px", borderTop: `1px solid ${s.border}`, paddingTop: "4px", fontSize: s.smallSize, color: s.muted, pointerEvents: "none" },
       "nx-sg-view": { background: s.surface, border: `1px solid ${s.border}`, borderRadius: s.radius, padding: "8px" },
       "nx-sg-svg": { display: "block", width: "100%", height: "auto", maxHeight: "200px" },
+      "nx-sg-img": { display: "block", maxWidth: "100%", maxHeight: "200px", margin: "0 auto", objectFit: "contain" },
       "nx-sg-ink": { stroke: s.ink },
       "nx-sg-caption": { fontSize: s.smallSize, color: s.muted },
       "nx-sg-field": { display: "flex", flexDirection: "column", gap: "4px", fontSize: s.smallSize, color: s.muted },
