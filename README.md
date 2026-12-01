@@ -44,7 +44,8 @@ The full guide, including updating and troubleshooting, is in [docs/INSTALL.md](
 
 - A Nintex Automation Cloud tenant with Nintex Apps, and the **Component packs (Beta)** tab turned on under Apps > Files. If you don't see the tab, the feature isn't enabled on that tenant yet, so check before you promise a demo.
 - An account that can import component packs and solutions (a tenant admin can).
-- Pages built on API version 2 (Ink). That's the default for new Apps pages.
+- Pages built on API version 2 (Ink). That's the default for new Apps pages. NX Kit works in the composer and in the newer Page Designer.
+- For the file field options in Signature pad and Fill from a document: Nintex Apps 17.14.2 or later.
 
 The pack has no references to any particular tenant. Components read data through the two connections every tenant already has, Tables (`Nintex_Data`) and Workflow (`ntx__Automation`), and every model, field and workflow is chosen in the properties panel.
 
@@ -83,9 +84,9 @@ All 25 components. In the composer they're under **Custom Components**; search b
 
 | Component | What it does | Tag |
 | --- | --- | --- |
-| [Signature pad](docs/COMPONENTS.md#nx-kit-signature-pad) | Sign on screen with a finger, pen or mouse; the signature, name and time are saved to the record. | `nxkit__signature` |
+| [Signature pad](docs/COMPONENTS.md#nx-kit-signature-pad) | Sign on screen with a finger, pen or mouse; the signature, name and time are saved to the record, as text and/or as a PNG in a Tables file field. | `nxkit__signature` |
 | [Barcode scanner](docs/COMPONENTS.md#nx-kit-barcode-scanner) | Scan a barcode or QR code with the camera or from a photo, or type it. Then find the matching record, write the code to a field, run an action sequence or open a link. Has a stocktake mode. *Outside service.* | `nxkit__scanner` |
-| [Fill from a document](docs/COMPONENTS.md#nx-kit-fill-from-a-document) | Reads a PDF, photo or pasted text and offers the details it found beside the current values, to accept one by one. *Outside service.* | `nxkit__docfill` |
+| [Fill from a document](docs/COMPONENTS.md#nx-kit-fill-from-a-document) | Reads a PDF, photo or pasted text, or a document already in the record's file field, and offers the details it found beside the current values, to accept one by one. Can attach the document to the record. *Outside service.* | `nxkit__docfill` |
 
 ### Collaboration
 
@@ -112,6 +113,15 @@ How the properties work, on every component:
 - **Colours** come from the page's design system. Where a property asks for a colour you pick a role (Primary, Success, Warning, Error, Neutral), so the component follows the theme.
 - **Setup messages, not errors.** Until its required properties are set, a component says what it still needs.
 
+## Tables file fields
+
+Nintex Apps 17.14.2 lets apps store files in a Tables **File** column. Upload and listing are built in (the File Upload component and the Table component), so NX Kit doesn't duplicate them. Two components use the column:
+
+- **Signature pad** can save the signature as a PNG in a file field (cropped, on white, named from a property such as `signature-{date}.png`), on its own or as well as the text field. Signing again can replace the earlier file.
+- **Fill from a document** lists the readable documents already in a file field with a Read button, and can attach a document chosen from the device to the field when its values are used.
+
+Both go through the platform's own file service, so there are no tokens or URLs to configure. They need 17.14.2 or later; on an older tenant they show a message instead.
+
 ## Outside services
 
 Four components load code or data from the internet at run time. A customer network that blocks these hosts will stop those four components working; the other 21 need nothing outside the tenant.
@@ -129,11 +139,14 @@ Four components load code or data from the internet at run time. A customer netw
 | --- | --- |
 | `src/` | Pack source: `runtime.json`, then `<component>.js`, `.schema.js` and `.styles.js` per component, `nxcommon.js` shared helpers, `nxkit.js` entry point |
 | `docs/` | Install and user guide, component reference, and the script that generates the reference from the schemas |
+| `build/` | `build-pack.cjs`, which builds `dist/nxkit.zip` from `src/` (see below) |
 | `dist/` | Ready-to-import pack and showcase solution package |
 | `design-system/` | Nintex Textura design system |
 | `connectors/share-access/` | Xtension definition and icons for Share access |
 
 To regenerate the reference after changing a schema: `node docs/generate-reference.cjs src docs/COMPONENTS.md`.
+
+To build the pack after changing the source: `npm i -g terser`, then `node build/build-pack.cjs`. It writes the runtime bundle into `src/.skuidDist/` (the same format the Extension Editor's Publish makes) and zips `src/` as `dist/nxkit.zip`. Import that zip as described in the install guide.
 
 ## Changes
 

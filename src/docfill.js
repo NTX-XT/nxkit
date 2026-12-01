@@ -13,6 +13,11 @@
 //      each proposed value beside the current one, with "Use" per field and
 //      "Use all". Nothing changes until someone clicks; using saves the record.
 //
+// With a file field set, the documents already on the record (Tables file
+// column, Apps 17.14.2+) are listed with a Read button; the file is fetched
+// through the data source and read the same way. A document chosen from the
+// device can be attached to that field when its values are used.
+//
 // Field map: "jsonKey=field|Label, ..." (Label optional).
 // Publishes nxkit.docfill.applied { id, fields }.
 // Every element carries a key (see nxcommon redraw note).
@@ -67,7 +72,7 @@ function parseResult(v) {
     schema,
 
     init(c) {
-      c._st = { phase: "idle", text: "", paste: false, fileName: "", msg: null, ok: false, result: null, used: {}, poll: null, started: 0, prev: null };
+      c._st = { phase: "idle", text: "", paste: false, fileName: "", msg: null, ok: false, result: null, used: {}, poll: null, started: 0, prev: null, pending: null, opening: "" };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
     destroy(c) { nx.unsubscribe(c._sub); if (c._st.poll) clearTimeout(c._st.poll); },
@@ -89,9 +94,13 @@ function parseResult(v) {
       const recKey = keyF ? row[keyF] : (row._id || row.Id || row.id);
       const fail = e => { if (st.poll) clearTimeout(st.poll); st.phase = "idle"; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); };
 
+      const fileF = P.prop(s, "fileField");
+      const filesOk = !!fileF && !!nx.fileApi(f) && nx.isFileField(f, fileF);
+
       // ---- 1. Read the document ----
-      const readFile = async file => {
+      const readFile = async (file, fromRecord) => {
         if (!file) return;
+        st.pending = !fromRecord && filesOk && P.bool(s, "attachUpload") ? file : null;
         st.fileName = file.name; st.phase = "reading"; st.msg = null; st.result = null; nx.redraw(c);
         try {
           let text = "";
@@ -115,6 +124,15 @@ function parseResult(v) {
           st.text = text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
           st.phase = "ready"; nx.redraw(c);
         } catch (e) { fail(e); }
+      };
+
+      const readable = x => {
+        const t = String(x.contentType || "").toLowerCase(), n = String(x.name || "").toLowerCase();
+        return t === "application/pdf" || /^text\//.test(t) || /\.(pdf|txt|csv|md)$/.test(n) || (P.bool(s, "allowOcr") && (/^image\//.test(t) || /\.(png|jpe?g|gif|webp|bmp|tiff?)$/.test(n)));
+      };
+      const readFromRecord = x => {
+        st.opening = x.name || ""; st.phase = "opening"; st.msg = null; st.result = null; nx.redraw(c);
+        nx.fileGet(f, row, fileF, x.id).then(b => readFile(new File([b], x.name || "document", { type: x.contentType || b.type || "" }), true), fail);
       };
 
       // ---- 2. Send for extraction, then wait ----
@@ -156,16 +174,22 @@ function parseResult(v) {
       };
 
       // ---- 3. Review and apply ----
-      const apply = keys => {
+      const apply = async keys => {
         const r2 = nx.rows(f)[0]; if (!r2) return;
         const upd = {};
         keys.forEach(k => { const mm = map.find(x => x.key === k); const v = pick(st.result, k); if (mm && v !== undefined && v !== null) upd[mm.field] = typeof v === "object" ? JSON.stringify(v) : v; });
         if (!Object.keys(upd).length) return;
+        let attached = "";
+        if (st.pending && filesOk) {
+          const pf = st.pending;
+          try { await nx.fileAdd(f, r2, fileF, pf); attached = pf.name; st.pending = null; }
+          catch (e) { st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message }); nx.redraw(c); return; }
+        }
         try { m.updateRow(r2, upd); } catch (e) { fail(e); return; }
         keys.forEach(k => { st.used[k] = true; });
         st.msg = null; nx.redraw(c);
         if (!P.bool(s, "saveOnUse")) { st.ok = true; st.msg = P.txt(s, "textUnsaved"); nx.redraw(c); return; }
-        Promise.resolve(m.save()).then(r => { if (r && r.totalsuccess === false) throw new Error("save failed"); st.ok = true; st.msg = P.txt(s, "textSaved", { n: Object.keys(upd).length }); nx.publish("nxkit.docfill.applied", { id: recKey, fields: Object.keys(upd) }); nx.redraw(c); })
+        Promise.resolve(m.save()).then(r => { if (r && r.totalsuccess === false) throw new Error("save failed"); st.ok = true; st.msg = P.txt(s, "textSaved", { n: Object.keys(upd).length }) + (attached ? " " + P.txt(s, "textAttached", { name: attached }) : ""); nx.publish("nxkit.docfill.applied", { id: recKey, fields: Object.keys(upd) }); nx.redraw(c); })
           .catch(e => { st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message }); nx.redraw(c); });
       };
 
@@ -175,18 +199,31 @@ function parseResult(v) {
       const intro = P.prop(s, "intro");
       if (intro && (st.phase === "idle" || st.phase === "ready")) kids.push(h("p", { key: "in", class: "nx-df-intro" }, [intro]));
 
-      const busy = ["reading", "ocr", "sending", "waiting"].indexOf(st.phase) >= 0;
+      const busy = ["opening", "reading", "ocr", "sending", "waiting"].indexOf(st.phase) >= 0;
+      if (fileF && !filesOk) kids.push(h("div", { key: "nofs", class: "nx-df-err" }, [P.txt(s, "textNoFileSupport")]));
+      if (filesOk && (st.phase === "idle" || st.phase === "ready")) {
+        const all = nx.fileListOrLoad(f, row, fileF, c);
+        const docs = (all || []).filter(readable);
+        kids.push(h("div", { key: "recdocs", class: "nx-df-recdocs" }, [
+          h("div", { key: "h", class: "nx-df-rechead" }, [P.txt(s, "textOnRecord")]),
+          !all ? h("div", { key: "lw", class: "nx-df-note" }, [P.txt(s, "textReading")]) : docs.length ? h("ul", { key: "l", class: "nx-df-reclist" }, docs.slice().reverse().map(x => h("li", { key: "d" + x.id, class: "nx-df-recitem" }, [
+            h("span", { key: "n", class: "nx-df-recname" }, [x.name || x.id]),
+            x.size ? h("span", { key: "z", class: "nx-df-recsize" }, [x.size >= 1048576 ? (x.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(x.size / 1024)) + " KB"]) : h("span", { key: "z" }, []),
+            h("button", { key: "b", type: "button", class: "nx-df-btn nx-df-small", disabled: busy, onclick: () => readFromRecord(x) }, [P.txt(s, "textRead")])
+          ]))) : h("div", { key: "l0", class: "nx-df-note" }, [P.txt(s, "textNoFiles")])
+        ]));
+      }
       kids.push(h("div", { key: "bar", class: "nx-df-bar" }, [
-        h("label", { key: "file", class: "nx-df-btn nx-df-primary" + (busy ? " nx-df-disabled" : "") }, [
+        P.bool(s, "allowUpload") ? h("label", { key: "file", class: "nx-df-btn" + (filesOk ? "" : " nx-df-primary") + (busy ? " nx-df-disabled" : "") }, [
           h("span", { key: "t" }, [P.txt(s, "textChoose")]),
           h("input", { key: "f", type: "file", class: "nx-df-file", disabled: busy, accept: ".pdf,.txt,.csv,.md" + (P.bool(s, "allowOcr") ? ",image/*" : ""), onchange: e => { const fl = e.target.files && e.target.files[0]; e.target.value = ""; readFile(fl); } }, [])
-        ]),
+        ]) : h("span", { key: "file" }, []),
         P.bool(s, "allowPaste") ? h("button", { key: "paste", type: "button", class: "nx-df-btn", disabled: busy, onclick: () => { st.paste = !st.paste; nx.redraw(c); } }, [P.txt(s, "textPaste")]) : h("span", { key: "paste" }, [])
       ]));
       if (st.paste) kids.push(h("textarea", { key: "pastebox", class: "nx-df-text", rows: "6", placeholder: P.txt(s, "textPastePlaceholder"), value: st.text, oninput: e => { st.text = e.target.value; st.fileName = ""; if (st.phase === "idle" && st.text.trim()) { st.phase = "ready"; nx.redraw(c); } } }, []));
 
-      const phaseMsg = { reading: "textReading", ocr: "textOcr", sending: "textSending", waiting: "textWaiting" }[st.phase];
-      if (phaseMsg) kids.push(h("div", { key: "ph", class: "nx-df-progress" }, [h("svg", { key: "sp", class: "nx-df-spin", width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, [h("circle", { key: "c", cx: "8", cy: "8", r: "6", fill: "none", "stroke-width": "2", class: "nx-df-spintrack" }, []), h("path", { key: "a", d: "M8 2a6 6 0 0 1 6 6", fill: "none", "stroke-width": "2", "stroke-linecap": "round", class: "nx-df-spinarc" }, [h("animateTransform", { key: "t", attributeName: "transform", type: "rotate", from: "0 8 8", to: "360 8 8", dur: "0.9s", repeatCount: "indefinite" }, [])])]), h("span", { key: "t" }, [P.txt(s, phaseMsg, { seconds: Math.round((Date.now() - (st.started || Date.now())) / 1000) })])]));
+      const phaseMsg = { opening: "textOpening", reading: "textReading", ocr: "textOcr", sending: "textSending", waiting: "textWaiting" }[st.phase];
+      if (phaseMsg) kids.push(h("div", { key: "ph", class: "nx-df-progress" }, [h("svg", { key: "sp", class: "nx-df-spin", width: "16", height: "16", viewBox: "0 0 16 16", "aria-hidden": "true" }, [h("circle", { key: "c", cx: "8", cy: "8", r: "6", fill: "none", "stroke-width": "2", class: "nx-df-spintrack" }, []), h("path", { key: "a", d: "M8 2a6 6 0 0 1 6 6", fill: "none", "stroke-width": "2", "stroke-linecap": "round", class: "nx-df-spinarc" }, [h("animateTransform", { key: "t", attributeName: "transform", type: "rotate", from: "0 8 8", to: "360 8 8", dur: "0.9s", repeatCount: "indefinite" }, [])])]), h("span", { key: "t" }, [P.txt(s, phaseMsg, { seconds: Math.round((Date.now() - (st.started || Date.now())) / 1000), name: st.opening })])]));
 
       if (st.phase === "ready" && st.text.trim()) {
         kids.push(h("div", { key: "rdy", class: "nx-df-ready" }, [
@@ -217,7 +254,7 @@ function parseResult(v) {
           })) : h("div", { key: "rows", class: "nx-df-note" }, [P.txt(s, "textNothing")]),
           h("div", { key: "acts", class: "nx-df-bar" }, [
             items.some(x => !st.used[x.mm.key]) ? h("button", { key: "all", type: "button", class: "nx-df-btn nx-df-primary", onclick: () => apply(items.filter(x => !st.used[x.mm.key]).map(x => x.mm.key)) }, [P.txt(s, "textUseAll")]) : h("span", { key: "all" }, []),
-            h("button", { key: "again", type: "button", class: "nx-df-btn", onclick: () => { st.phase = "idle"; st.result = null; st.text = ""; st.fileName = ""; st.msg = null; nx.redraw(c); } }, [P.txt(s, "textAnother")])
+            h("button", { key: "again", type: "button", class: "nx-df-btn", onclick: () => { st.phase = "idle"; st.result = null; st.text = ""; st.fileName = ""; st.msg = null; st.pending = null; nx.redraw(c); } }, [P.txt(s, "textAnother")])
           ])
         ]));
       }

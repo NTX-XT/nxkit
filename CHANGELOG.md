@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 (2026-11-30)
+
+Tables file fields (Nintex Apps 17.14.2). The showcase solution is unchanged (still 0.5.1).
+
+- Signature pad: new *Save the signature as a PNG in this file field* option, with a file name template and *Signing again replaces the earlier signature file*. The text field is now optional when a file field is set.
+- Fill from a document: lists the documents already in a file field with a Read button; new options to turn off choosing from the device, and to attach a document from the device to the record when its values are used.
+- nxcommon.js: shared helpers for file fields (list with details, download, upload and link to the record), using the platform's file service.
+- New `build/build-pack.cjs` builds `dist/nxkit.zip` from `src/` without the Extension Editor. The pack now includes its `.skuidDist` and `.skeditor` files in `src/`.
+- Tested in the composer and in Page Designer.
+
 ## 0.5.2 (2026-11-30)
 
 Docs, licence and connector only. The component pack and the showcase solution are unchanged from 0.5.1.

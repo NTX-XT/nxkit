@@ -9,6 +9,12 @@
 // optional "Sign again". Read-only when the user can't edit the signature field
 // (or the probe field), or with ?nxRO=1.
 //
+// Or, or as well, the signature is saved as a PNG in a Tables file field (Apps
+// 17.14.2+): cropped to the ink, on white, at twice screen resolution, named from
+// the "Signature file name" property. Signing again can replace the earlier file.
+// With only a file field, the signature shown is the newest file whose name starts
+// like the file name property (before the first {).
+//
 // Stored value: "nxsig1 <width> <height> <path>" (path in relative moves).
 // Publishes nxkit.signature.signed { id } after a successful save.
 // Every element carries a key (see nxcommon redraw note).
@@ -68,6 +74,29 @@ function encode(strokes, w, h, maxChars) {
   }
   return null;
 }
+// Strokes -> PNG Blob, cropped to the ink with a margin, on white, at 2x.
+function toPng(strokes, ink, pen) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  strokes.forEach(sk => sk.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }));
+  if (!isFinite(x0)) return Promise.resolve(null);
+  const pad = Math.ceil(pen * 2 + 10), sc = 2;
+  const w = Math.ceil(x1 - x0 + pad * 2), h = Math.ceil(y1 - y0 + pad * 2);
+  const cv = document.createElement("canvas"); cv.width = w * sc; cv.height = h * sc;
+  const ctx = cv.getContext("2d"); ctx.scale(sc, sc);
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = ink; ctx.lineWidth = pen; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  strokes.forEach(sk => {
+    if (!sk.length) return;
+    ctx.beginPath(); ctx.moveTo(sk[0][0] - x0 + pad, sk[0][1] - y0 + pad);
+    sk.forEach(p => ctx.lineTo(p[0] - x0 + pad, p[1] - y0 + pad));
+    if (sk.length === 1) ctx.lineTo(sk[0][0] - x0 + pad + 0.1, sk[0][1] - y0 + pad);
+    ctx.stroke();
+  });
+  return new Promise(r => cv.toBlob(r, "image/png"));
+}
+function stamp(d) { const z = n => (n < 10 ? "0" : "") + n; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "-" + z(d.getHours()) + z(d.getMinutes()); }
+function safeName(v) { return String(v || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 120); }
+
 function decode(v) {
   const m = /^nxsig1 (\d+) (\d+) (.*)$/.exec(String(v || ""));
   return m ? { w: +m[1], h: +m[2], d: m[3] } : null;
@@ -79,7 +108,7 @@ function decode(v) {
     schema,
 
     init(c) {
-      c._st = { strokes: [], name: null, agree: false, busy: false, msg: null, ok: false, again: false, el: null };
+      c._st = { strokes: [], name: null, agree: false, busy: false, msg: null, ok: false, again: false, el: null, img: {} };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
     destroy(c) { nx.unsubscribe(c._sub); },
@@ -89,7 +118,9 @@ function decode(v) {
       const wrap = kids => h("div", { key: "nx-sg-root", class: "nx-sg" }, kids);
       const f = nx.findModel(s.model);
       const sigF = P.prop(s, "signatureField");
-      if (!f || !sigF) return wrap([h("div", { key: "err", class: "nx-sg-err" }, [P.txt(s, "textNoModel")])]);
+      const fileF = P.prop(s, "fileField");
+      if (!f || (!sigF && !fileF)) return wrap([h("div", { key: "err", class: "nx-sg-err" }, [P.txt(s, "textNoModel")])]);
+      if (fileF && !(nx.fileApi(f) && nx.isFileField(f, fileF))) return wrap([h("div", { key: "err", class: "nx-sg-err" }, [P.txt(s, "textNoFileSupport")])]);
       const m = f.model;
       const row = nx.rows(f)[0];
       if (!row) return wrap([h("div", { key: "empty", class: "nx-sg-note" }, [P.txt(s, "textNoRecord")])]);
@@ -100,21 +131,41 @@ function decode(v) {
       // Read-only?
       const flag = String(P.prop(s, "roParam") || "").replace(/[^A-Za-z0-9_]/g, "");
       let readOnly = !!(flag && new RegExp("[?&]" + flag + "=1(&|$)").test(location.search));
-      if (!readOnly) { try { const fld = m.getField(P.prop(s, "probeField") || sigF); if (fld && fld.editable === false) readOnly = true; } catch (e) { } }
+      if (!readOnly) { try { const fld = m.getField(P.prop(s, "probeField") || sigF || fileF); if (fld && fld.editable === false) readOnly = true; } catch (e) { } }
 
       const kids = [];
       const title = P.prop(s, "title");
       if (title) kids.push(h("p", { key: "t", class: "nx-sg-title" }, [title]));
       const height = Math.max(80, P.num(s, "padHeight") || 180);
-      const existing = decode(row[sigF]);
+      const existing = sigF ? decode(row[sigF]) : null;
+      // The signature file: newest file named like the file name property.
+      let sigFile = null;
+      if (fileF) {
+        const pre = String(P.prop(s, "fileName") || "").split("{")[0].trim().toLowerCase();
+        const all = nx.fileListOrLoad(f, row, fileF, c);
+        if (!all) return wrap(kids.concat([h("div", { key: "ld", class: "nx-sg-note" }, [P.txt(s, "textLoading")])]));
+        const files = all.filter(x => pre ? String(x.name || "").toLowerCase().indexOf(pre) === 0 : /^image\//.test(String(x.contentType || "")));
+        sigFile = files.length ? files[files.length - 1] : null;
+      }
+      const sigAria = P.txt(s, "textSignedAria", { name: nameF ? row[nameF] || "" : "" });
 
       // ---- Signed: show it ----
-      if (existing && !st.again) {
-        kids.push(h("div", { key: "view", class: "nx-sg-view" }, [
-          h("svg", { key: "svg", class: "nx-sg-svg", viewBox: "0 0 " + existing.w + " " + existing.h, preserveAspectRatio: "xMidYMid meet", role: "img", "aria-label": P.txt(s, "textSignedAria", { name: nameF ? row[nameF] || "" : "" }) }, [
+      if ((existing || sigFile) && !st.again) {
+        if (existing) kids.push(h("div", { key: "view", class: "nx-sg-view" }, [
+          h("svg", { key: "svg", class: "nx-sg-svg", viewBox: "0 0 " + existing.w + " " + existing.h, preserveAspectRatio: "xMidYMid meet", role: "img", "aria-label": sigAria }, [
             h("path", { key: "p", d: existing.d, fill: "none", class: "nx-sg-ink", "stroke-width": String(P.num(s, "penWidth") || 2.5), "stroke-linecap": "round", "stroke-linejoin": "round" }, [])
           ])
         ]));
+        else {
+          const url = st.img[sigFile.id];
+          if (url === undefined) {
+            st.img[sigFile.id] = null;
+            nx.fileGet(f, row, fileF, sigFile.id).then(b => { st.img[sigFile.id] = URL.createObjectURL(b); nx.redraw(c); }, e => { st.img[sigFile.id] = ""; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); });
+          }
+          kids.push(h("div", { key: "view", class: "nx-sg-view" }, [
+            url ? h("img", { key: "img", class: "nx-sg-img", src: url, alt: sigAria }, []) : h("div", { key: "ld", class: "nx-sg-note" }, [url === "" ? "" : P.txt(s, "textLoading")])
+          ]));
+        }
         let when = "";
         if (dateF && row[dateF]) { try { when = new Date(row[dateF]).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { when = String(row[dateF]); } }
         const who = nameF ? String(row[nameF] || "") : "";
@@ -179,19 +230,34 @@ function decode(v) {
       const nameOk = !P.bool(s, "askName") || String(st.name || "").trim().length > 1;
       const ready = has && nameOk && (!P.bool(s, "requireAgree") || st.agree) && !st.busy;
 
-      const sign = () => {
+      const sign = async () => {
         if (!ready) return;
         const el = st.el, r = el ? el.getBoundingClientRect() : { width: 600, height };
-        const value = encode(st.strokes, r.width, r.height, Math.max(200, Math.min(5000, P.num(s, "maxChars") || 4800)));
-        if (!value) { st.ok = false; st.msg = P.txt(s, "textTooLong"); nx.redraw(c); return; }
-        const upd = {}; upd[sigF] = value;
+        const value = sigF ? encode(st.strokes, r.width, r.height, Math.max(200, Math.min(5000, P.num(s, "maxChars") || 4800))) : null;
+        if (sigF && !value && !fileF) { st.ok = false; st.msg = P.txt(s, "textTooLong"); nx.redraw(c); return; }
+        const fail = e => { st.busy = false; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); };
+        const prevFile = {};
+        if (fileF) {
+          prevFile[fileF] = row[fileF] === undefined ? null : row[fileF];
+          prevFile[fileF + "__rel"] = row[fileF + "__rel"] === undefined ? null : row[fileF + "__rel"];
+          st.busy = true; st.msg = null; nx.redraw(c);
+          try {
+            let ink = "#1F2532"; try { ink = getComputedStyle(el).color || ink; } catch (e) { }
+            const blob = await toPng(st.strokes, ink, P.num(s, "penWidth") || 2.5);
+            if (!blob) throw new Error("empty signature");
+            let fname = safeName(P.txt(s, "fileName", { date: stamp(new Date()), name: String(st.name || user.name || "").trim() })) || "signature.png";
+            if (!/\.png$/i.test(fname)) fname += ".png";
+            await nx.fileAdd(f, row, fileF, new File([blob], fname, { type: "image/png" }), { replace: P.bool(s, "fileReplace") && sigFile ? [sigFile.id] : [] });
+          } catch (e) { fail(e); return; }
+        }
+        const upd = {}; if (sigF && value) upd[sigF] = value;
         if (nameF) upd[nameF] = String(st.name || user.name || "").trim();
         if (emailF) upd[emailF] = user.email;
         if (dateF) upd[dateF] = new Date().toISOString();
-        const prev = {}; Object.keys(upd).forEach(k => { prev[k] = row[k] === undefined ? null : row[k]; });
-        try { m.updateRow(row, upd); } catch (e) { st.ok = false; st.msg = P.txt(s, "textError", { error: e.message || "error" }); nx.redraw(c); return; }
+        const prev = Object.assign({}, prevFile); Object.keys(upd).forEach(k => { prev[k] = row[k] === undefined ? null : row[k]; });
+        try { if (Object.keys(upd).length) m.updateRow(row, upd); } catch (e) { try { if (fileF) m.updateRow(row, prevFile); } catch (e2) { } fail(e); return; }
         const done = () => { st.busy = false; st.again = false; st.strokes = []; st.ok = true; st.msg = P.txt(s, "textDone"); nx.publish("nxkit.signature.signed", { id: row._id || row.Id || row.id }); nx.redraw(c); };
-        if (!P.bool(s, "saveOnSign")) { done(); st.msg = P.txt(s, "textUnsaved"); return; }
+        if (!P.bool(s, "saveOnSign")) { done(); st.msg = P.txt(s, "textUnsaved"); nx.redraw(c); return; }
         st.busy = true; st.msg = null; nx.redraw(c);
         Promise.resolve(m.save()).then(r2 => { if (r2 && r2.totalsuccess === false) throw new Error("save failed"); done(); })
           .catch(e => { try { m.updateRow(row, prev); } catch (e2) { } st.busy = false; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); });

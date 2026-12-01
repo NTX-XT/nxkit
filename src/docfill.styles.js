@@ -81,6 +81,12 @@ let styles = {
       "nx-df-used": { fontSize: s.smallSize, fontWeight: s.bold, color: s.success, background: s.successTint, borderRadius: "999px", padding: "2px 10px", justifySelf: "start" },
       "nx-df-ok": { fontSize: s.smallSize, color: s.success },
       "nx-df-note": { fontSize: s.smallSize, color: s.muted, padding: "8px 10px" },
+      "nx-df-recdocs": { display: "flex", flexDirection: "column", gap: "6px" },
+      "nx-df-rechead": { fontSize: s.smallSize, fontWeight: s.bold, color: s.muted, textTransform: "uppercase", letterSpacing: "0.04em" },
+      "nx-df-reclist": { listStyle: "none", margin: 0, padding: 0, border: `1px solid ${s.border}`, borderRadius: s.radius, overflow: "hidden" },
+      "nx-df-recitem": { display: "flex", alignItems: "center", gap: s.gap, padding: "6px 10px", borderBottom: `1px solid ${s.border}`, fontSize: s.bodySize },
+      "nx-df-recname": { flex: "1 1 auto", overflowWrap: "anywhere", fontWeight: s.bold },
+      "nx-df-recsize": { fontSize: s.smallSize, color: s.muted, flex: "0 0 auto" },
       "nx-df-err": { fontSize: s.smallSize, color: s.error }
     };
   }

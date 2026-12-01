@@ -158,4 +158,87 @@ function withSlots(s, rules) {
   return out || s;
 }
 
-skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, asOf, addDays, dayDiff, rows };
+// ---- Tables file fields (Nintex Apps 17.14.2 and later) ----
+// A Tables "File" column arrives in a model as a field holding the file ids,
+// joined with ";", plus "<field>__rel": [{ id, name, size, contentType }].
+// Upload, download and metadata go through the model's data source type, so the
+// platform handles the gateway and sign-in; nothing here touches tokens or URLs.
+// An upload only becomes part of the record when the model is saved with the new
+// id list; until then the file is staged.
+function fileApi(f) {
+  const m = f && f.model; const ds = m && m.dataSource;
+  let t = null; try { t = ds && ds.getDataSourceType && ds.getDataSourceType(); } catch (e) { t = null; }
+  return t && typeof t.uploadFile === "function" && typeof t.getFile === "function" ? { m: m, ds: ds, t: t } : null;
+}
+function isFileField(f, field) {
+  try { const fd = f.model.getField(field); return !!fd && String(fd.displaytype || fd.display_type || "").toUpperCase() === "FILE"; } catch (e) { return false; }
+}
+function fileRef(m, row, field) { return { entity: m.objectName, field: field, record: row._id || row.id || row.Id }; }
+function fileIds(m, row, field) {
+  let v; try { v = m.getFieldValue(row, field, true); } catch (e) { v = row[field]; }
+  return String(v == null ? "" : v).split(";").map(x => x.trim()).filter(Boolean);
+}
+// The files on a row, newest last: [{ id, name, size, contentType }].
+function fileList(f, row, field) {
+  const ids = fileIds(f.model, row, field);
+  const rel = Array.isArray(row[field + "__rel"]) ? row[field + "__rel"] : [];
+  const byId = {}; rel.forEach(x => { if (x && x.id) byId[x.id] = x; });
+  return ids.map(id => byId[id] || { id: id, name: id });
+}
+// On load a row carries only the ids; names, sizes and types come from the data
+// source. Returns the list when every file has its details, otherwise null, and
+// fetches the missing details once, then redraws c.
+const fileMetaLoads = new WeakMap(); // row object -> { key: promise }
+function fileListOrLoad(f, row, field, c) {
+  const list = fileList(f, row, field);
+  const miss = list.filter(x => !x.contentType).map(x => x.id);
+  if (!miss.length) return list;
+  const a = fileApi(f); if (!a) return list;
+  // Per row object: a model reload brings new row objects, which need their own details.
+  let per = fileMetaLoads.get(row); if (!per) { per = {}; fileMetaLoads.set(row, per); }
+  const key = field + "|" + miss.join(",");
+  if (!per[key]) {
+    per[key] = a.t.resolveFilesMetadata(a.ds, miss, fileRef(a.m, row, field)).then(files => {
+      const byId = {};
+      (Array.isArray(row[field + "__rel"]) ? row[field + "__rel"] : []).forEach(x => { if (x && x.id && x.contentType) byId[x.id] = x; });
+      (files || []).forEach(x => { if (x && x.id) byId[x.id] = x; });
+      miss.forEach(id => { if (!byId[id]) byId[id] = { id: id, name: id, contentType: "application/octet-stream" }; });
+      row[field + "__rel"] = Object.keys(byId).map(k => byId[k]); // details only: not a change to save
+    }, () => { delete per[key]; });
+  }
+  // The details can arrive before the component has mounted, when a redraw is
+  // ignored, so ask again a little later too.
+  per[key].then(() => { if (c) { redraw(c); setTimeout(() => redraw(c), 250); setTimeout(() => redraw(c), 1200); } });
+  return null;
+}
+// Fetch one file's bytes as a Blob.
+function fileGet(f, row, field, id) {
+  const a = fileApi(f); if (!a) return Promise.reject(new Error("file fields aren't available here"));
+  return a.t.getFile(a.ds, id, fileRef(a.m, row, field));
+}
+// Why a file can't go into the field (limits set on the column), or "".
+function fileCheck(f, field, file, countAfter) {
+  let fd = null; try { fd = f.model.getField(field); } catch (e) { fd = null; }
+  if (!fd) return "";
+  const maxMb = Number(fd.maximumFileSizeMb), maxN = Number(fd.maximumItems);
+  if (maxMb > 0 && file.size > maxMb * 1048576) return "larger than " + maxMb + " MB";
+  if (maxN > 0 && countAfter > maxN) return "the field holds at most " + maxN + " files";
+  return "";
+}
+// Upload a File and add it to the row's field (removing the ids in opts.replace
+// first). Updates the row but does not save the model. Resolves to the file's metadata.
+function fileAdd(f, row, field, file, opts) {
+  const a = fileApi(f); if (!a) return Promise.reject(new Error("file fields aren't available here"));
+  const drop = (opts && opts.replace) || [];
+  let list = fileList(f, row, field).filter(x => drop.indexOf(x.id) < 0);
+  const why = fileCheck(f, field, file, list.length + 1);
+  if (why) return Promise.reject(new Error(file.name + ": " + why));
+  return a.t.uploadFile(a.ds, file, file.name, fileRef(a.m, row, field)).then(meta => {
+    list = list.concat([meta]);
+    const upd = {}; upd[field] = list.map(x => x.id).join(";"); upd[field + "__rel"] = list.filter(x => x.contentType); // keep only real details
+    a.m.updateRow(row, upd);
+    return meta;
+  });
+}
+
+skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, asOf, addDays, dayDiff, rows, fileApi, isFileField, fileIds, fileList, fileListOrLoad, fileGet, fileCheck, fileAdd };
