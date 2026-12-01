@@ -72,11 +72,14 @@ async function wrap(file) {
   new Function("skuid", bundle);
   const distDir = path.join(src, ".skuidDist");
   fs.mkdirSync(distDir, { recursive: true });
-  fs.writeFileSync(path.join(distDir, path.basename(entry)), bundle);
+  // Publish writes the bundle once per file in runtime.json "js", and the pack
+  // service asks for every one of them: a missing file makes the composer report
+  // "Missing component pack". The runtime only runs the first.
+  manifest.js.forEach(j => fs.writeFileSync(path.join(distDir, path.basename(j.path)), bundle));
 
   // Generated manifest, as Publish writes it.
   const gen = Object.assign({}, manifest, {
-    js: [{ path: ".skuidDist/" + path.basename(entry), preprocess: true }],
+    js: manifest.js.map(j => ({ path: ".skuidDist/" + path.basename(j.path), preprocess: true })),
     __comment: 'THIS IS A GENERATED FILE. IF USING THE BROWSER BASED SKUID EXTENSION EDITOR, MAKE CHANGES IN THE CORRESPONDING "runtime.json" MANIFEST.',
     apiName: apiName
   });
