@@ -143,7 +143,7 @@ function icon(h, x, px, key) {
         if (st.cat) cards = cards.filter(x => x.cat === st.cat);
         if (q) cards = cards.filter(x => [x.title, x.desc, x.cat].concat(x.files.map(y => y.name || "")).join(" ").toLowerCase().indexOf(q) >= 0);
         if (max) cards = cards.slice(0, max);
-        head.push(h("span", { key: "n", class: "nx-fg-count" }, [P.txt(s, "textCards", { n: cards.length })]));
+        head.push(h("span", { key: "n", class: "nx-fg-count" }, [(cards.length === 1 ? P.txt(s, "textCardsOne", {}) : P.txt(s, "textCards", { n: cards.length }))]));
         kids.push(h("div", { key: "head", class: "nx-fg-head" }, head));
         const tools = [];
         if (P.bool(s, "showSearch")) tools.push(h("input", { key: "q", type: "search", class: "nx-fg-search", placeholder: P.txt(s, "textSearch"), value: st.q, oninput: e => { st.q = e.target.value; nx.redraw(c); } }, []));
@@ -185,7 +185,7 @@ function icon(h, x, px, key) {
         const all = nx.fileListOrLoad(f, row, field, c);
         let files = (all || []).filter(keep).slice().reverse(); // newest first
         if (max) files = files.slice(0, max);
-        head.push(h("span", { key: "n", class: "nx-fg-count" }, [all ? P.txt(s, "textCount", { n: files.length }) : ""]));
+        head.push(h("span", { key: "n", class: "nx-fg-count" }, [all ? (files.length === 1 ? P.txt(s, "textCountOne", {}) : P.txt(s, "textCount", { n: files.length })) : ""]));
         kids.push(h("div", { key: "head", class: "nx-fg-head" }, head));
 
         // Add files
@@ -198,7 +198,7 @@ function icon(h, x, px, key) {
             try { await nx.fileAdd(f, row, field, file); n++; }
             catch (e) { st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message }); break; }
           }
-          if (n) { if (st.ok) st.msg = P.txt(s, "textAdded", { n: n }); await save(row, { added: n }); }
+          if (n) { if (st.ok) st.msg = n === 1 ? P.txt(s, "textAddedOne", {}) : P.txt(s, "textAdded", { n: n }); await save(row, { added: n }); }
           else { st.busy = false; nx.redraw(c); }
         };
         if (canAdd) kids.push(h("div", {

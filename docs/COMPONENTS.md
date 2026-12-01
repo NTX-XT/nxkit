@@ -1825,7 +1825,8 @@ NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (
 | Drop zone | `textAdd` | string | `Drop files here or` |  |
 | Choose files link | `textChoose` | string | `choose files` |  |
 | Uploading ({name}) | `textUploading` | string | `Adding {name}...` |  |
-| Added ({n}) | `textAdded` | string | `Added {n} file(s).` |  |
+| Added ({n}) | `textAdded` | string | `Added {n} files.` |  |
+| Added one file | `textAddedOne` | string | `Added 1 file.` |  |
 | Changed, not saved | `textUnsaved` | string | `Save the record to keep the change.` |  |
 | Remove button | `textRemove` | string | `Remove` |  |
 | Confirm remove ({name}) | `textConfirmRemove` | string | `Remove {name} from this record?` |  |
@@ -1841,7 +1842,9 @@ NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (
 | Search placeholder | `textSearch` | string | `Search` |  |
 | All chip | `textAll` | string | `All` |  |
 | Count ({n}) | `textCount` | string | `{n} files` |  |
+| Count, one file | `textCountOne` | string | `1 file` |  |
 | Library count ({n}) | `textCards` | string | `{n} documents` |  |
+| Library count, one | `textCardsOne` | string | `1 document` |  |
 | More files on a card ({n}) | `textMore` | string | `+{n} more` |  |
 | Loading | `textLoading` | string | `Loading files...` |  |
 | No files | `textEmpty` | string | `No files yet.` |  |

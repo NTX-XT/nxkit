@@ -1,6 +1,6 @@
 # NX Kit install and user guide
 
-Version 0.6.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF. The showcase solution is unchanged since 0.5.1, so its file is still `nxkit-showcase-v0.5.1.zip` and the app shows Version 0.5.1; the component pack is 0.6.0.
+Version 0.7.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF.
 
 ## Before you start
 
@@ -41,23 +41,23 @@ Optional. The showcase is a home page, this guide and one docs page per componen
 
 1. Install the component pack and the Textura design system first.
 2. Open **Solutions** in the left menu and select **Import** (on a tenant with no solutions yet, it's the *Import an existing file* card).
-3. Choose `nxkit-showcase-v0.5.1.zip`, give the solution a name and select **Import**. It takes under a minute.
+3. Choose `nxkit-showcase-v0.7.0.zip`, give the solution a name and select **Import**. It takes under a minute.
 4. Open `https://<your tenant>.nintex.app/nx-kit` (Apps > NX Kit also gets you there) and load the sample data (next section).
 5. Optional, for the Action bar approval demo: open **Solutions > NX Kit showcase > Workflows**, open *NXKit TB - Request approval* and **Publish** it as Production. It arrives as a draft and needs no other setup.
 
-Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app, the ten tables and the approval workflow (as a draft), and keeps the tables' ids, so the pages find their tables with no setup. It doesn't bring rows, hence the sample data step. The package's export details name the person and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
+Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app, the eleven tables and the approval workflow (as a draft), and keeps the tables' ids, so the pages find their tables with no setup. It doesn't bring rows, hence the sample data step. The package's export details name the person and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
 
 ## Load the sample data
 
-The solution package brings the ten sample tables but not their rows, so the examples start empty. The Home page has a **Sample data** card that fills them.
+The solution package brings the eleven sample tables but not their rows (or files), so the examples start empty. The Home page has a **Sample data** card that fills them.
 
 1. Open Home and scroll to the Sample data card at the bottom.
-2. Select **Load sample data**. It takes a minute or two (about 400 rows) and shows its progress on the card.
+2. Select **Load sample data**. It takes two or three minutes (about 400 rows, plus a dozen sample files for the help centre) and shows its progress on the card.
 3. Open any component page; the examples now have data.
 
 - It only fills tables that are empty. A table that already has rows is left alone and named on the card, so pressing it twice does no harm.
 - The data is fictional (the company Safalo). Names in the comments and owner fields become you, links point at your tenant, and dates move forward so due dates and "last 30 days" views still look current.
-- **Reset** deletes every row in the ten sample tables so you can start again. It asks for a second click first. Don't use it if you've put real data in those tables.
+- **Reset** deletes every row in the eleven sample tables so you can start again. It asks for a second click first. Don't use it if you've put real data in those tables.
 - Loading sample data never starts the approval workflow. It starts only when someone presses Start approval on the Action bar page, which sends the manager and finance tasks to the approvers.
 
 ## Check it worked
@@ -89,12 +89,16 @@ On the composer canvas a component shows only its name; Preview the page to see 
 
 ## Files on records
 
-From Nintex Apps 17.14.2, a Tables table can have a **File** column. Use the built-in File Upload component to upload to it and the Table component to list files. Two NX Kit components work with it too:
+From Nintex Apps 17.14.2, a Tables table can have a **File** column. Use the built-in File Upload component to upload to it and the Table component to list files. Three NX Kit components work with it too:
+
+- **File gallery:** set *Model* and *File field*. *Show* picks the files on one record (the model's first row: thumbnails, preview, and add or remove if you turn those on) or a *library*, one card per row, using the title, description, category and date fields, with a search box and category chips. Turn on *Save the record after adding or removing* unless the page has its own Save button.
 
 - **Signature pad:** set *Save the signature as a PNG in this file field* to the file column. The signature text field becomes optional. *Signature file name* sets the name (`{date}` and `{name}` are filled in); the pad shows the newest file whose name starts the same way, so keep the part before the first `{` distinctive. *Signing again replaces the earlier signature file* is on by default.
 - **Fill from a document:** set *Offer documents already in this file field* to the column. PDFs and text files (and images, if reading photos is on) appear under *Documents on this record* with a Read button. Turn on *Attach a document from the device to the file field when values are used* to keep the source document with the record.
 
 The column's own limits apply (number of files and size per file, set on the column in Tables). Files go through the platform's file service, so there's nothing to configure for access. On a tenant before 17.14.2 these options show a message instead.
+
+If you add a File column to an existing table, run **Tables > Actions > Sync with Apps** before you use it on a page. Until then Apps doesn't know the column is a file field, and the components say they need 17.14.2.
 
 ## Share access
 
