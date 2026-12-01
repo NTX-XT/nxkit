@@ -1,6 +1,6 @@
 # NX Kit for Nintex Apps
 
-25 drag-and-drop components for Nintex Apps pages, packaged as one component pack. You drop them onto a page in the composer and set them up in the properties panel. No page code.
+26 drag-and-drop components for Nintex Apps pages, packaged as one component pack. You drop them onto a page in the composer and set them up in the properties panel. No page code.
 
 They cover the things presales and builders keep hand-coding with inline JavaScript: workflow tasks completed inside the app, process maps, kanban boards, KPI tiles and trend charts, timelines, roadmaps, calendars, maps, signature pads, barcode scanning and more.
 
@@ -18,6 +18,8 @@ The showcase app (included) has a page per component with live sample data for a
 | **KPI tiles, trend chart and chip filter.** The chips filter every tile and chart on the page. | **Roadmap.** Lanes, periods and a today marker; thirteen themes. |
 | ![Map](docs/images/map.jpg) | ![Properties panel](docs/images/properties-panel.jpg) |
 | **Map.** Records as points coloured by status, using OpenStreetMap tiles. | **Properties panel.** Everything is set here: lists like the board's columns are entered a row at a time. |
+| ![File gallery](docs/images/gallery.jpg) | |
+| **File gallery.** Files on a record with thumbnails and a preview, and a searchable help centre built from a table with a file column. | |
 
 ## What's in a release
 
@@ -25,9 +27,9 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 
 | File | What it is | Needed? |
 | --- | --- | --- |
-| `nxkit.zip` | The component pack: all 25 components. Keep this exact file name (see below) | Yes |
+| `nxkit.zip` | The component pack: all 26 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
-| `nxkit-showcase-v0.5.1.zip` | Solution package: the NX Kit showcase app, ten sample tables and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
+| `nxkit-showcase-v0.7.0.zip` | Solution package: the NX Kit showcase app, eleven sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
 | `nxkit-install-guide.pdf` | The install guide, [docs/INSTALL.md](docs/INSTALL.md), as a PDF to hand on | Handy |
 
@@ -51,7 +53,7 @@ The pack has no references to any particular tenant. Components read data throug
 
 ## Components
 
-All 25 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each.
+All 26 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each.
 
 ### Work and tasks
 
@@ -79,6 +81,7 @@ All 25 components. In the composer they're under **Custom Components**; search b
 | [People](docs/COMPONENTS.md#nx-kit-people) | The people on a record, or one per row, as an overlapping avatar stack, a list with roles, or chips. Names link to email. | `nxkit__people` |
 | [Rating](docs/COMPONENTS.md#nx-kit-rating) | Rate a record with stars, hearts or circles, or show the average across rows with a bar per score. | `nxkit__rating` |
 | [Progress ring](docs/COMPONENTS.md#nx-kit-progress-ring) | Progress as a ring, half-circle gauge or bar: a field against a target, the share of rows that are done, or a row count. Colours by thresholds. | `nxkit__progress` |
+| [File gallery](docs/COMPONENTS.md#nx-kit-file-gallery) | The files in a Tables file field as thumbnails or a list, with a preview for images, PDFs and text. On one record people can add and remove files; across many rows it becomes a searchable library (help centre, policies, templates) with category chips. Needs 17.14.2. | `nxkit__gallery` |
 
 ### Forms and capture
 
@@ -115,12 +118,14 @@ How the properties work, on every component:
 
 ## Tables file fields
 
-Nintex Apps 17.14.2 lets apps store files in a Tables **File** column. Upload and listing are built in (the File Upload component and the Table component), so NX Kit doesn't duplicate them. Two components use the column:
+Nintex Apps 17.14.2 lets apps store files in a Tables **File** column. Upload and listing are built in (the File Upload component and the Table component). Three NX Kit components add to that:
+
+- **File gallery** shows the files as thumbnails or a list with an in-page preview (images, PDFs, text), lets people add and remove files on a record, and in library mode turns a table of documents into a searchable help centre with category chips.
 
 - **Signature pad** can save the signature as a PNG in a file field (cropped, on white, named from a property such as `signature-{date}.png`), on its own or as well as the text field. Signing again can replace the earlier file.
 - **Fill from a document** lists the readable documents already in a file field with a Read button, and can attach a document chosen from the device to the field when its values are used.
 
-Both go through the platform's own file service, so there are no tokens or URLs to configure. They need 17.14.2 or later; on an older tenant they show a message instead.
+All three go through the platform's own file service, so there are no tokens or URLs to configure. They need 17.14.2 or later; on an older tenant they show a message instead.
 
 ## Outside services
 

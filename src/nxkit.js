@@ -32,3 +32,4 @@ skuidRequire("rating.js");
 skuidRequire("progress.js");
 skuidRequire("docfill.js");
 skuidRequire("share.js");
+skuidRequire("gallery.js");

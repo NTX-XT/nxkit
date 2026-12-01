@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026-11-30)
+
+- New component: **File gallery** (`nxkit__gallery`). The files in a Tables file field as thumbnails or a list, with a preview for images, PDFs and text (previous and next, download, open in a new tab). Record mode adds files by drag and drop or a file picker and removes them with a confirm; it can save the record each time. Library mode shows one card per row (title, description, category, date and its files) with a search box and category chips, for a help centre, policy library or template store.
+- Showcase app 0.7.0: new File gallery page; a file column on NXKit Requests; signature pad and fill-from-document examples that use it; a new **NXKit Documents** table (eight help-centre articles). Load sample data now also creates the sample files (PDFs, pictures and text, generated in the browser).
+- Guide: Files on records covers the gallery and the Sync with Apps step after adding a File column.
+
 ## 0.6.0 (2026-11-30)
 
 Tables file fields (Nintex Apps 17.14.2). The showcase solution is unchanged (still 0.5.1).
