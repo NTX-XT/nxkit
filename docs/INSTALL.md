@@ -1,6 +1,6 @@
 # NX Kit install and user guide
 
-Version 0.5.2. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF. The pack and the showcase solution are unchanged since 0.5.1, so the showcase file is still `nxkit-showcase-v0.5.1.zip` and the app shows Version 0.5.1.
+Version 0.6.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF. The showcase solution is unchanged since 0.5.1, so its file is still `nxkit-showcase-v0.5.1.zip` and the app shows Version 0.5.1; the component pack is 0.6.0.
 
 ## Before you start
 
@@ -87,6 +87,15 @@ On the composer canvas a component shows only its name; Preview the page to see 
 - **Colours.** Components use the page's design system. Where a property asks for a colour, you pick a role (Primary, Success, Warning, Error, Neutral), not a hex value, so it follows the theme.
 - **Workflows.** Components that start work (Action bar, Workflow task panel, Share access, eSign launcher, Connect card, Fill from a document) take a component workflow or an action sequence name in their properties. Build the workflow in Nintex Automation Cloud first.
 
+## Files on records
+
+From Nintex Apps 17.14.2, a Tables table can have a **File** column. Use the built-in File Upload component to upload to it and the Table component to list files. Two NX Kit components work with it too:
+
+- **Signature pad:** set *Save the signature as a PNG in this file field* to the file column. The signature text field becomes optional. *Signature file name* sets the name (`{date}` and `{name}` are filled in); the pad shows the newest file whose name starts the same way, so keep the part before the first `{` distinctive. *Signing again replaces the earlier signature file* is on by default.
+- **Fill from a document:** set *Offer documents already in this file field* to the column. PDFs and text files (and images, if reading photos is on) appear under *Documents on this record* with a Read button. Turn on *Attach a document from the device to the file field when values are used* to keep the source document with the record.
+
+The column's own limits apply (number of files and size per file, set on the column in Tables). Files go through the platform's file service, so there's nothing to configure for access. On a tenant before 17.14.2 these options show a message instead.
+
 ## Share access
 
 The Share access component never grants access itself; it starts a workflow you build. That workflow needs user and group actions, which come from the connector in [`connectors/share-access`](../connectors/share-access/README.md).
@@ -116,6 +125,7 @@ Tested on a page in use: after Delete and Import the page rendered exactly as be
 | Two components called Calendar | One is the built-in Calendar, one is NX Kit's (older pack) | Pick the one under Custom Components; newer packs call it Event calendar |
 | A setup message instead of the component | Required properties aren't set | Fill in the properties the message names |
 | A change doesn't show in Preview | Preview caches the page for about a minute after a save | Wait a minute and reload |
+| Signature pad or Fill from a document says the file field needs 17.14.2 | The tenant is older, or the chosen field isn't a Tables File column | Ask your Nintex admin which Apps release the tenant is on, and check the column type in Tables |
 | Map, address search, scanner or document fill doesn't load | These use outside services (map tiles, address lookup, browser libraries from unpkg.com) that some networks block | Allow those hosts (see the README), or don't use those four components |
 | Solutions page shows only "Your Solutions" and Create Solution | That page is the AI solution builder, not the list | Open Solutions from the left menu (All solutions), where Import is |
 | Showcase examples are empty | The package doesn't carry table rows | On Home, select Load sample data |
