@@ -203,7 +203,9 @@ function fileListOrLoad(f, row, field, c) {
       row[field + "__rel"] = rel; // details only: not a change to save
     }, () => { delete fileMetaLoads[key]; });
   }
-  fileMetaLoads[key].then(() => { if (c) redraw(c); });
+  // The details can arrive before the component has mounted, when a redraw is
+  // ignored, so ask again a little later too.
+  fileMetaLoads[key].then(() => { if (c) { redraw(c); setTimeout(() => redraw(c), 250); setTimeout(() => redraw(c), 1200); } });
   return null;
 }
 // Fetch one file's bytes as a Blob.

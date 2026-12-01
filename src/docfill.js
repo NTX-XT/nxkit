@@ -206,11 +206,11 @@ function parseResult(v) {
         const docs = (all || []).filter(readable);
         kids.push(h("div", { key: "recdocs", class: "nx-df-recdocs" }, [
           h("div", { key: "h", class: "nx-df-rechead" }, [P.txt(s, "textOnRecord")]),
-          !all ? h("div", { key: "l", class: "nx-df-note" }, [P.txt(s, "textReading")]) : docs.length ? h("ul", { key: "l", class: "nx-df-reclist" }, docs.slice().reverse().map(x => h("li", { key: "d" + x.id, class: "nx-df-recitem" }, [
+          !all ? h("div", { key: "lw", class: "nx-df-note" }, [P.txt(s, "textReading")]) : docs.length ? h("ul", { key: "l", class: "nx-df-reclist" }, docs.slice().reverse().map(x => h("li", { key: "d" + x.id, class: "nx-df-recitem" }, [
             h("span", { key: "n", class: "nx-df-recname" }, [x.name || x.id]),
             x.size ? h("span", { key: "z", class: "nx-df-recsize" }, [x.size >= 1048576 ? (x.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(x.size / 1024)) + " KB"]) : h("span", { key: "z" }, []),
             h("button", { key: "b", type: "button", class: "nx-df-btn nx-df-small", disabled: busy, onclick: () => readFromRecord(x) }, [P.txt(s, "textRead")])
-          ]))) : h("div", { key: "l", class: "nx-df-note" }, [P.txt(s, "textNoFiles")])
+          ]))) : h("div", { key: "l0", class: "nx-df-note" }, [P.txt(s, "textNoFiles")])
         ]));
       }
       kids.push(h("div", { key: "bar", class: "nx-df-bar" }, [
