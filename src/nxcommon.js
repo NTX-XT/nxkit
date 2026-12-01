@@ -188,24 +188,27 @@ function fileList(f, row, field) {
 // On load a row carries only the ids; names, sizes and types come from the data
 // source. Returns the list when every file has its details, otherwise null, and
 // fetches the missing details once, then redraws c.
-const fileMetaLoads = {};
+const fileMetaLoads = new WeakMap(); // row object -> { key: promise }
 function fileListOrLoad(f, row, field, c) {
   const list = fileList(f, row, field);
-  const miss = list.filter(x => !x.contentType && x.name === x.id).map(x => x.id);
+  const miss = list.filter(x => !x.contentType).map(x => x.id);
   if (!miss.length) return list;
   const a = fileApi(f); if (!a) return list;
-  const key = a.m.objectName + "|" + (row._id || row.id) + "|" + field + "|" + miss.join(",");
-  if (!fileMetaLoads[key]) {
-    fileMetaLoads[key] = a.t.resolveFilesMetadata(a.ds, miss, fileRef(a.m, row, field)).then(files => {
-      const rel = (Array.isArray(row[field + "__rel"]) ? row[field + "__rel"] : []).filter(x => x && x.id);
-      (files || []).forEach(x => { if (x && x.id && !rel.some(y => y.id === x.id)) rel.push(x); });
-      miss.forEach(id => { if (!rel.some(y => y.id === id)) rel.push({ id: id, name: id, contentType: "application/octet-stream" }); });
-      row[field + "__rel"] = rel; // details only: not a change to save
-    }, () => { delete fileMetaLoads[key]; });
+  // Per row object: a model reload brings new row objects, which need their own details.
+  let per = fileMetaLoads.get(row); if (!per) { per = {}; fileMetaLoads.set(row, per); }
+  const key = field + "|" + miss.join(",");
+  if (!per[key]) {
+    per[key] = a.t.resolveFilesMetadata(a.ds, miss, fileRef(a.m, row, field)).then(files => {
+      const byId = {};
+      (Array.isArray(row[field + "__rel"]) ? row[field + "__rel"] : []).forEach(x => { if (x && x.id && x.contentType) byId[x.id] = x; });
+      (files || []).forEach(x => { if (x && x.id) byId[x.id] = x; });
+      miss.forEach(id => { if (!byId[id]) byId[id] = { id: id, name: id, contentType: "application/octet-stream" }; });
+      row[field + "__rel"] = Object.keys(byId).map(k => byId[k]); // details only: not a change to save
+    }, () => { delete per[key]; });
   }
   // The details can arrive before the component has mounted, when a redraw is
   // ignored, so ask again a little later too.
-  fileMetaLoads[key].then(() => { if (c) { redraw(c); setTimeout(() => redraw(c), 250); setTimeout(() => redraw(c), 1200); } });
+  per[key].then(() => { if (c) { redraw(c); setTimeout(() => redraw(c), 250); setTimeout(() => redraw(c), 1200); } });
   return null;
 }
 // Fetch one file's bytes as a Blob.
@@ -232,7 +235,7 @@ function fileAdd(f, row, field, file, opts) {
   if (why) return Promise.reject(new Error(file.name + ": " + why));
   return a.t.uploadFile(a.ds, file, file.name, fileRef(a.m, row, field)).then(meta => {
     list = list.concat([meta]);
-    const upd = {}; upd[field] = list.map(x => x.id).join(";"); upd[field + "__rel"] = list;
+    const upd = {}; upd[field] = list.map(x => x.id).join(";"); upd[field + "__rel"] = list.filter(x => x.contentType); // keep only real details
     a.m.updateRow(row, upd);
     return meta;
   });
