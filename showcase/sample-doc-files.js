@@ -169,9 +169,9 @@
   // Upload with a few retries: the file service can time out on a busy tenant.
   async function upload(t, ds, file, ref) {
     let last;
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 2; k++) {
       try { return await t.uploadFile(ds, file, file.name, ref); }
-      catch (e) { last = e; await new Promise(r => setTimeout(r, 1500 * (k + 1))); }
+      catch (e) { last = e; await new Promise(r => setTimeout(r, 1500)); }
     }
     throw last;
   }
@@ -182,7 +182,7 @@
     if (!t || typeof t.uploadFile !== "function") return 0; // tenant without Tables file fields: rows only
     try { if (model.hasChanged) model.cancel(); } catch (e) { }
     await model.updateData();
-    let n = 0;
+    let n = 0; const skipped = []; window.NX_DOC_FILES_SKIPPED = skipped;
     for (let i = 0; i < ids.length; i++) {
       const make = LIB[(rows[i] || {}).name]; if (!make) continue;
       const row = model.getRows().find(r => r._id === ids[i]); if (!row) continue;
@@ -190,10 +190,12 @@
       for (const f of make()) {
         const blob = await f[1];
         if (onStatus) onStatus("Adding sample files… " + f[0]);
-        list.push(await upload(t, ds, new File([blob], f[0], { type: blob.type }), { entity: model.objectName, field: field, record: row._id }));
-        n++;
+        // A file that won't upload is skipped, so one blocked upload doesn't stop the rest.
+        try { list.push(await upload(t, ds, new File([blob], f[0], { type: blob.type }), { entity: model.objectName, field: field, record: row._id })); n++; }
+        catch (e) { skipped.push(f[0]); }
       }
       // Save each document as it's done, so a later failure doesn't lose these.
+      if (!list.length) continue;
       const upd = {}; upd[field] = list.map(x => x.id).join(";"); upd[field + "__rel"] = list;
       model.updateRow(row, upd);
       const r = await model.save();
