@@ -142,7 +142,9 @@ function decode(v) {
       let sigFile = null;
       if (fileF) {
         const pre = String(P.prop(s, "fileName") || "").split("{")[0].trim().toLowerCase();
-        const files = nx.fileList(f, row, fileF).filter(x => pre ? String(x.name || "").toLowerCase().indexOf(pre) === 0 : /^image\//.test(String(x.contentType || "")));
+        const all = nx.fileListOrLoad(f, row, fileF, c);
+        if (!all) return wrap(kids.concat([h("div", { key: "ld", class: "nx-sg-note" }, [P.txt(s, "textLoading")])]));
+        const files = all.filter(x => pre ? String(x.name || "").toLowerCase().indexOf(pre) === 0 : /^image\//.test(String(x.contentType || "")));
         sigFile = files.length ? files[files.length - 1] : null;
       }
       const sigAria = P.txt(s, "textSignedAria", { name: nameF ? row[nameF] || "" : "" });

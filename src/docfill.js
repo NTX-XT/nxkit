@@ -202,10 +202,11 @@ function parseResult(v) {
       const busy = ["opening", "reading", "ocr", "sending", "waiting"].indexOf(st.phase) >= 0;
       if (fileF && !filesOk) kids.push(h("div", { key: "nofs", class: "nx-df-err" }, [P.txt(s, "textNoFileSupport")]));
       if (filesOk && (st.phase === "idle" || st.phase === "ready")) {
-        const docs = nx.fileList(f, row, fileF).filter(readable);
+        const all = nx.fileListOrLoad(f, row, fileF, c);
+        const docs = (all || []).filter(readable);
         kids.push(h("div", { key: "recdocs", class: "nx-df-recdocs" }, [
           h("div", { key: "h", class: "nx-df-rechead" }, [P.txt(s, "textOnRecord")]),
-          docs.length ? h("ul", { key: "l", class: "nx-df-reclist" }, docs.slice().reverse().map(x => h("li", { key: "d" + x.id, class: "nx-df-recitem" }, [
+          !all ? h("div", { key: "l", class: "nx-df-note" }, [P.txt(s, "textReading")]) : docs.length ? h("ul", { key: "l", class: "nx-df-reclist" }, docs.slice().reverse().map(x => h("li", { key: "d" + x.id, class: "nx-df-recitem" }, [
             h("span", { key: "n", class: "nx-df-recname" }, [x.name || x.id]),
             x.size ? h("span", { key: "z", class: "nx-df-recsize" }, [x.size >= 1048576 ? (x.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(x.size / 1024)) + " KB"]) : h("span", { key: "z" }, []),
             h("button", { key: "b", type: "button", class: "nx-df-btn nx-df-small", disabled: busy, onclick: () => readFromRecord(x) }, [P.txt(s, "textRead")])

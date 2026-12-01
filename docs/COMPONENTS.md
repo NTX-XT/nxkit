@@ -1148,7 +1148,7 @@ NX Kit: people, attribute schema. Avatars for the people on a record (owner, req
 
 XML tag: `<nxkit__signature/>`
 
-NX Kit: signature pad, attribute schema. On-screen signature for sign-offs (inspections, deliveries, approvals in the field). Not a legal eSignature: use the eSign launcher for that. The signature is stored as an SVG path in a long-text field, with name, email and time fields.
+NX Kit: signature pad, attribute schema. On-screen signature for sign-offs (inspections, deliveries, approvals in the field). Not a legal eSignature: use the eSign launcher for that. The signature is stored as an SVG path in a long-text field, or as a PNG in a Tables file field (Apps 17.14.2+), or both, with name, email and time fields.
 
 **Required to start:** Record model (first row is signed)
 
@@ -1157,7 +1157,9 @@ NX Kit: signature pad, attribute schema. On-screen signature for sign-offs (insp
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
 | Record model (first row is signed) | `model` | model |  | Required |
-| Signature field (long text) | `signatureField` | field |  |  |
+| Signature field (long text; optional with a file field) | `signatureField` | field |  |  |
+| Save the signature as a PNG in this file field (optional) | `fileField` | field |  |  |
+| Signature file name ({date}, {name}) | `fileName` | string | `signature-{date}.png` |  |
 | Signed-by name field (optional) | `nameField` | field |  |  |
 | Signed-by email field (optional) | `emailField` | field |  |  |
 | Signed-at date-time field (optional) | `dateField` | field |  |  |
@@ -1179,8 +1181,9 @@ NX Kit: signature pad, attribute schema. On-screen signature for sign-offs (insp
 | Require an 'I agree' tick | `requireAgree` | boolean | `false` |  |
 | Save the record when signed | `saveOnSign` | boolean | `true` |  |
 | Allow signing again | `allowResign` | boolean | `false` |  |
+| Signing again replaces the earlier signature file | `fileReplace` | boolean | `true` |  |
 | Longest stored value (characters) | `maxChars` | number | `4800` |  |
-| Read-only unless the user can edit this field (default: signature field) | `probeField` | field |  |  |
+| Read-only unless the user can edit this field (default: the signature or file field) | `probeField` | field |  |  |
 | URL flag that forces read-only | `roParam` | string | `nxRO` |  |
 
 ### Text
@@ -1205,7 +1208,9 @@ NX Kit: signature pad, attribute schema. On-screen signature for sign-offs (insp
 | No record | `textNoRecord` | string | `No record to sign.` |  |
 | Too detailed to store | `textTooLong` | string | `That signature is too detailed to store. Clear it and sign a little simpler.` |  |
 | Error ({error}) | `textError` | string | `Couldn't save the signature: {error}` |  |
-| Setup message | `textNoModel` | string | `Signature pad: choose a model and the signature field in the component's properties.` |  |
+| Loading the signature file | `textLoading` | string | `Loading the signature...` |  |
+| File field not available | `textNoFileSupport` | string | `Signature pad: the file field needs Nintex Apps 17.14.2 or later and a Tables file column.` |  |
+| Setup message | `textNoModel` | string | `Signature pad: choose a model and a signature field (long text) or a file field in the component's properties.` |  |
 
 
 ## NX Kit - Barcode scanner
@@ -1571,7 +1576,7 @@ NX Kit: progress ring and gauge, attribute schema. One number against a target a
 
 XML tag: `<nxkit__docfill/>`
 
-NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or report and offer to fill the record from it. The reading is in the browser; the extraction is a workflow (e.g. calling an agentflow) or action sequence the builder supplies, which writes JSON back.
+NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or report and offer to fill the record from it. The reading is in the browser; the extraction is a workflow (e.g. calling an agentflow) or action sequence the builder supplies, which writes JSON back. The document can come from the user's device, from pasted text, or from a Tables file field already on the record (Apps 17.14.2+).
 
 **Required to start:** Record model (first row is filled)
 
@@ -1585,6 +1590,7 @@ NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or 
 | Detail {n}: its name in the extraction result (rows 1 to 10) | `detail{n}Key` | string |  |  |
 | Detail {n}: field to fill (rows 1 to 10) | `detail{n}Field` | field |  |  |
 | Detail {n}: label (blank = the field name) (rows 1 to 10) | `detail{n}Label` | string |  |  |
+| Offer documents already in this file field (optional) | `fileField` | field |  |  |
 | JSON key holding confidence (optional) | `confidenceKey` | string | `confidence` |  |
 
 ### Extraction
@@ -1613,6 +1619,8 @@ NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or 
 
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
+| Let users choose a document from their device | `allowUpload` | boolean | `true` |  |
+| Attach a document from the device to the file field when values are used | `attachUpload` | boolean | `false` |  |
 | Allow pasting text | `allowPaste` | boolean | `true` |  |
 | Read photos and scans (OCR in the browser, slower) | `allowOcr` | boolean | `false` |  |
 | OCR language | `ocrLang` | string | `eng` |  |
@@ -1628,6 +1636,12 @@ NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or 
 | --- | --- | --- | --- | --- |
 | Choose file button | `textChoose` | string | `Choose a document` |  |
 | Paste button | `textPaste` | string | `Paste text instead` |  |
+| Heading for the record's documents | `textOnRecord` | string | `Documents on this record` |  |
+| Read button (record document) | `textRead` | string | `Read` |  |
+| Opening a record document ({name}) | `textOpening` | string | `Opening {name}...` |  |
+| No documents on the record | `textNoFiles` | string | `No documents on this record yet.` |  |
+| Attached ({name}) | `textAttached` | string | `{name} attached to the record.` |  |
+| File field not available | `textNoFileSupport` | string | `The file field needs Nintex Apps 17.14.2 or later and a Tables file column.` |  |
 | Paste box placeholder | `textPastePlaceholder` | string | `Paste the document text here` |  |
 | Pasted text name | `textPasted` | string | `Pasted text` |  |
 | Reading | `textReading` | string | `Reading the document...` |  |

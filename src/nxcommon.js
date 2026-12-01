@@ -185,6 +185,27 @@ function fileList(f, row, field) {
   const byId = {}; rel.forEach(x => { if (x && x.id) byId[x.id] = x; });
   return ids.map(id => byId[id] || { id: id, name: id });
 }
+// On load a row carries only the ids; names, sizes and types come from the data
+// source. Returns the list when every file has its details, otherwise null, and
+// fetches the missing details once, then redraws c.
+const fileMetaLoads = {};
+function fileListOrLoad(f, row, field, c) {
+  const list = fileList(f, row, field);
+  const miss = list.filter(x => !x.contentType && x.name === x.id).map(x => x.id);
+  if (!miss.length) return list;
+  const a = fileApi(f); if (!a) return list;
+  const key = a.m.objectName + "|" + (row._id || row.id) + "|" + field + "|" + miss.join(",");
+  if (!fileMetaLoads[key]) {
+    fileMetaLoads[key] = a.t.resolveFilesMetadata(a.ds, miss, fileRef(a.m, row, field)).then(files => {
+      const rel = (Array.isArray(row[field + "__rel"]) ? row[field + "__rel"] : []).filter(x => x && x.id);
+      (files || []).forEach(x => { if (x && x.id && !rel.some(y => y.id === x.id)) rel.push(x); });
+      miss.forEach(id => { if (!rel.some(y => y.id === id)) rel.push({ id: id, name: id, contentType: "application/octet-stream" }); });
+      row[field + "__rel"] = rel; // details only: not a change to save
+    }, () => { delete fileMetaLoads[key]; });
+  }
+  fileMetaLoads[key].then(() => { if (c) redraw(c); });
+  return null;
+}
 // Fetch one file's bytes as a Blob.
 function fileGet(f, row, field, id) {
   const a = fileApi(f); if (!a) return Promise.reject(new Error("file fields aren't available here"));
@@ -215,4 +236,4 @@ function fileAdd(f, row, field, file, opts) {
   });
 }
 
-skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, asOf, addDays, dayDiff, rows, fileApi, isFileField, fileIds, fileList, fileGet, fileCheck, fileAdd };
+skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, asOf, addDays, dayDiff, rows, fileApi, isFileField, fileIds, fileList, fileListOrLoad, fileGet, fileCheck, fileAdd };
