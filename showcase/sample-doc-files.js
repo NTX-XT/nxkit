@@ -166,10 +166,21 @@
     ]
   };
 
+  // Upload with a few retries: the file service can time out on a busy tenant.
+  async function upload(t, ds, file, ref) {
+    let last;
+    for (let k = 0; k < 4; k++) {
+      try { return await t.uploadFile(ds, file, file.name, ref); }
+      catch (e) { last = e; await new Promise(r => setTimeout(r, 1500 * (k + 1))); }
+    }
+    throw last;
+  }
+
   window.NX_DOC_FILES = async function (model, ids, rows, field, onStatus) {
     field = field || "files";
     const ds = model.dataSource, t = ds && ds.getDataSourceType && ds.getDataSourceType();
     if (!t || typeof t.uploadFile !== "function") return 0; // tenant without Tables file fields: rows only
+    try { if (model.hasChanged) model.cancel(); } catch (e) { }
     await model.updateData();
     let n = 0;
     for (let i = 0; i < ids.length; i++) {
@@ -179,14 +190,15 @@
       for (const f of make()) {
         const blob = await f[1];
         if (onStatus) onStatus("Adding sample files… " + f[0]);
-        const meta = await t.uploadFile(ds, new File([blob], f[0], { type: blob.type }), f[0], { entity: model.objectName, field: field, record: row._id });
-        list.push(meta); n++;
+        list.push(await upload(t, ds, new File([blob], f[0], { type: blob.type }), { entity: model.objectName, field: field, record: row._id }));
+        n++;
       }
+      // Save each document as it's done, so a later failure doesn't lose these.
       const upd = {}; upd[field] = list.map(x => x.id).join(";"); upd[field + "__rel"] = list;
       model.updateRow(row, upd);
+      const r = await model.save();
+      if (r && r.totalsuccess === false) throw new Error("Documents: saving the files failed");
     }
-    const r = await model.save();
-    if (r && r.totalsuccess === false) throw new Error("Documents: saving the files failed");
     model.emptyData();
     return n;
   };
