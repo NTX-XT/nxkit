@@ -101,6 +101,10 @@
     {
       "id": "share",
       "label": "NX Kit - Share access"
+    },
+    {
+      "id": "gallery",
+      "label": "NX Kit - File gallery"
     }
   ],
   "js": [
@@ -188,6 +192,9 @@
     },
     {
       "path": "share.schema.js"
+    },
+    {
+      "path": "gallery.schema.js"
     }
   ],
   "styles": [
@@ -265,6 +272,9 @@
     },
     {
       "path": "share.styles.js"
+    },
+    {
+      "path": "gallery.styles.js"
     }
   ],
   "css": []

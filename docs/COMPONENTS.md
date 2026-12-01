@@ -29,6 +29,7 @@ Generated from each component's schema (`src/<component>.schema.js`), so it matc
 - [Progress ring](#nx-kit-progress-ring) `<nxkit__progress>`
 - [Fill from a document](#nx-kit-fill-from-a-document) `<nxkit__docfill>`
 - [Share access](#nx-kit-share-access) `<nxkit__share>`
+- [File gallery](#nx-kit-file-gallery) `<nxkit__gallery>`
 
 ## NX Kit - Workflow task panel
 
@@ -1772,4 +1773,81 @@ NX Kit: share access, attribute schema. A Share button for a dashboard or page. 
 | List empty | `textListEmpty` | string | `Not shared with anyone yet.` |  |
 | Shared by ({name}) | `textBy` | string | `by {name}` |  |
 | Setup message | `textNoTarget` | string | `Share access: choose the workflow or action sequence that Share starts, in the component's properties.` |  |
+
+
+## NX Kit - File gallery
+
+XML tag: `<nxkit__gallery/>`
+
+NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (Nintex Apps 17.14.2+) as tiles or a list, with preview of images, PDFs and text in place, and download. Record mode: the files on one record (the model's first row); optionally lets people add files (drop or choose) and remove them. Library mode: every row of the model is a document (title, category, description, its files), with search and category chips: a help centre, policy library or resource hub.
+
+**Required to start:** Model, File field (Tables file column)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model | `model` | model |  | Required |
+| File field (Tables file column) | `fileField` | field |  | Required |
+| Show | `mode` | choice: The files on one record (first row), A library: one card per row | `record` |  |
+| Library: title field | `titleField` | field |  |  |
+| Library: description field (optional) | `descriptionField` | field |  |  |
+| Library: category field (optional, gives the chips) | `categoryField` | field |  |  |
+| Library: date field (optional) | `dateField` | field |  |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Files shown | `fileTypes` | choice: All files, Images only, Everything except images | `all` |  |
+| Open a preview when a file is clicked (images, PDFs, text) | `preview` | boolean | `true` |  |
+| Record mode: let people add files | `allowUpload` | boolean | `false` |  |
+| Record mode: let people remove files | `allowRemove` | boolean | `false` |  |
+| Save the record when files are added or removed | `saveOnChange` | boolean | `true` |  |
+| Library: search box | `showSearch` | boolean | `true` |  |
+| Library: category chips | `showCategories` | boolean | `true` |  |
+| URL flag that forces read-only | `roParam` | string | `nxRO` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Layout | `layout` | choice: Tiles (thumbnails), List | `tiles` |  |
+| Tile width (px) | `tileSize` | number | `160` |  |
+| Show file sizes | `showSizes` | boolean | `true` |  |
+| Most files or cards shown (0 = all) | `maxFiles` | number | `0` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Drop zone | `textAdd` | string | `Drop files here or` |  |
+| Choose files link | `textChoose` | string | `choose files` |  |
+| Uploading ({name}) | `textUploading` | string | `Adding {name}...` |  |
+| Added ({n}) | `textAdded` | string | `Added {n} file(s).` |  |
+| Changed, not saved | `textUnsaved` | string | `Save the record to keep the change.` |  |
+| Remove button | `textRemove` | string | `Remove` |  |
+| Confirm remove ({name}) | `textConfirmRemove` | string | `Remove {name} from this record?` |  |
+| Confirm yes | `textYes` | string | `Remove` |  |
+| Confirm no | `textNo` | string | `Keep` |  |
+| Removed ({name}) | `textRemoved` | string | `{name} removed.` |  |
+| Download | `textDownload` | string | `Download` |  |
+| Open in a new tab | `textNewTab` | string | `Open in new tab` |  |
+| Close preview | `textClose` | string | `Close` |  |
+| Previous file | `textPrev` | string | `Previous` |  |
+| Next file | `textNext` | string | `Next` |  |
+| No preview | `textNoPreview` | string | `There's no preview for this type of file. Download it to open it.` |  |
+| Search placeholder | `textSearch` | string | `Search` |  |
+| All chip | `textAll` | string | `All` |  |
+| Count ({n}) | `textCount` | string | `{n} files` |  |
+| Library count ({n}) | `textCards` | string | `{n} documents` |  |
+| More files on a card ({n}) | `textMore` | string | `+{n} more` |  |
+| Loading | `textLoading` | string | `Loading files...` |  |
+| No files | `textEmpty` | string | `No files yet.` |  |
+| Nothing matches | `textNoMatch` | string | `Nothing matches.` |  |
+| No record | `textNoRecord` | string | `No record selected.` |  |
+| Error ({error}) | `textError` | string | `Something went wrong: {error}` |  |
+| File field not available | `textNoFileSupport` | string | `File gallery: the file field needs Nintex Apps 17.14.2 or later and a Tables file column.` |  |
+| Setup message | `textNoModel` | string | `File gallery: choose a model and its file field in the component's properties.` |  |
 
