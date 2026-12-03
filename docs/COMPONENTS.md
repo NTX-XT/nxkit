@@ -1920,7 +1920,7 @@ NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (
 
 XML tag: `<nxkit__heatmap/>`
 
-NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 unless you change it) that counts the rows of any page model in each cell, for risk registers and any other scored records (CAPA, safety observations, audit findings). Each cell is coloured by its rating band, from score = likelihood x impact. Select a cell to list its rows underneath, or to filter another model on the page (a table of the same records) to just those rows. An optional second pair of fields adds an Inherent / Residual style toggle. Three styles: count (cells coloured by band, each showing how many rows are in it), score (the classic risk matrix: each cell shows its score, with a count badge) and plot (a smooth gradient with each row drawn as a numbered marker; with a second pair of fields, hollow markers at the first pair join filled markers at the second by an arrow, so the effect of treatment shows). Also: axis swap and origin corner, a risk appetite line, percent or no values, proportional circles, group chips, PNG and CSV export, and a compact mode for dashboard tiles. Movement: the first pair of fields (the first view, for example Inherent) is where a row starts, drawn as a hollow marker; the second pair (the second view, for example Residual) is where it ends, a filled marker joined to the first by an arrow (movementMode rows; the arrows are faint until a marker is hovered, focused or selected), or, with movementMode flows, one arrow per pair of cells with a count and a bubble per cell. A row whose two positions are the same shows one filled marker. With movement on, the view toggle is hidden. Every word shown is a property. Placeholders are listed on each text property.
+NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 unless you change it) that counts the rows of any page model in each cell, for risk registers and any other scored records (CAPA, safety observations, audit findings). Each cell is coloured by its rating band, from score = likelihood x impact. Select a cell to list its rows underneath, or to filter another model on the page (a table of the same records) to just those rows. An optional second pair of fields adds an Inherent / Residual style toggle. Three styles: count (cells coloured by band, each showing how many rows are in it), score (the classic risk matrix: each cell shows its score, with a count badge) and plot (a smooth gradient with each row drawn as a numbered marker; with a second pair of fields, hollow markers at the first pair join filled markers at the second by an arrow, so the effect of treatment shows). Also: axis swap and origin corner, a risk appetite line (a fixed score, or read from a model: its first row, or one row per group with the line following the chosen group chip), percent or no values, proportional circles, group chips, PNG and CSV export, and a compact mode for dashboard tiles. Plot markers carry their label only when they are big enough to read (9px radius or more); in a crowded cell they become plain dots, with the label in the tooltip and the accessible name. Movement: the first pair of fields (the first view, for example Inherent) is where a row starts, drawn as a hollow marker; the second pair (the second view, for example Residual) is where it ends, a filled marker joined to the first by an arrow (movementMode rows; the arrows are faint until a marker is hovered, focused or selected), or, with movementMode flows, one arrow per pair of cells with a count and a bubble per cell. Left on its default (auto), rows switches to flows when more than 30 rows moved (movementAutoFlows). A row whose two positions are the same shows one filled marker. With movement on, the view toggle is hidden. Every word shown is a property. Placeholders are listed on each text property.
 
 **Required to start:** Model to count (one row per risk)
 
@@ -1942,8 +1942,10 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
 | Risk appetite: highest score inside appetite (optional, draws a bold line) | `appetiteScore` | number |  |  |
-| Model holding the appetite (optional, its first row is used) | `appetiteModel` | model |  |  |
+| Model holding the appetite (optional; its first row is used, or one row per group when the group field below is set) | `appetiteModel` | model |  |  |
 | Field on that model with the appetite score (overrides the number above when it has a value) | `appetiteField` | field |  |  |
+| Field on that model naming the group each row is for, for example category (optional: with a group chip chosen, the row whose value equals the chip sets the line) | `appetiteGroupField` | field |  |  |
+| With All chosen (and a group field set above), the appetite line is | `appetiteAllMode` | choice: Hidden (each group has its own appetite), The lowest appetite of any group (the strictest), The highest appetite of any group | `hide` |  |
 
 ### Rating bands
 
@@ -1977,7 +1979,8 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | --- | --- | --- | --- | --- |
 | Style | `style` | choice: Count: cells coloured by rating, showing how many rows, Score: classic risk matrix, showing each cell's score, Plot: gradient with a numbered marker per row | `count` |  |
 | Plot: show movement from the first pair of fields (hollow) to the second (filled) with an arrow, when both are set | `showMovement` | boolean | `true` |  |
-| Plot movement drawn as | `movementMode` | choice: Rows: an arrow for each row that moved (the arrows fade until a marker is hovered, focused or selected), Flows: one arrow for each pair of cells, thicker with more rows and labelled with the count | `rows` |  |
+| Plot movement drawn as | `movementMode` | choice: Automatic: rows, or flows when more rows moved than the number below, Rows: an arrow for each row that moved (the arrows fade until a marker is hovered, focused or selected), Flows: one arrow for each pair of cells, thicker with more rows and labelled with the count | `auto` |  |
+| Automatic movement: switch to flows when more rows than this moved | `movementAutoFlows` | number | `30` |  |
 | Count and score styles: value shown (the count) | `valueMode` | choice: Count, Percent of rows shown, None | `count` |  |
 | Count style: draw a circle in each cell sized by its count | `scaleByCount` | boolean | `false` |  |
 | Put likelihood across the bottom and impact up the side | `axisSwap` | boolean | `false` |  |
@@ -2004,7 +2007,10 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | Score style legend: action for high | `textActionHigh` | string | `Urgent action` |  |
 | Score style legend: action for medium | `textActionMedium` | string | `Action` |  |
 | Score style legend: action for low | `textActionLow` | string | `Monitor` |  |
-| Legend: appetite line ({score}) | `textAppetite` | string | `Appetite` |  |
+| Legend: appetite line ({score}) | `textAppetite` | string | `Appetite {score}` |  |
+| Legend: appetite line for the chosen group ({group}, {score}) | `textAppetiteGroup` | string | `{group} appetite {score}` |  |
+| Legend: appetite line when it is the lowest of the groups ({score}) | `textAppetiteMin` | string | `Lowest appetite {score}` |  |
+| Legend: appetite line when it is the highest of the groups ({score}) | `textAppetiteMax` | string | `Highest appetite {score}` |  |
 | Group chips: all | `textAll` | string | `All` |  |
 | Group chips: accessible name | `textGroupLabel` | string | `Filter by group` |  |
 | Export menu button | `textExport` | string | `Export` |  |
@@ -2041,7 +2047,7 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 
 XML tag: `<nxkit__heattable/>`
 
-NX Kit: heat table, attribute schema. A general tabular heat map. It groups a model's rows into a grid and colours each cell by its value on a continuous colour scale. Three layouts: matrix rows x columns of any two fields (site by category, product by month), each cell an aggregate (count, sum, average, minimum, maximum). cohort a retention style triangle: rows are cohorts (for example the month a CAPA was opened), columns are the periods since, each cell the share of the cohort reached by then. calendar a GitHub style calendar: weeks across, weekdays down, one cell per day. The scale is sequential (one colour, light to strong), diverging (low, middle and high colours around a midpoint) or bands (thresholds with a colour each, like risk ratings). Select a cell to list its rows underneath, or to filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
+NX Kit: heat table, attribute schema. A general tabular heat map. It groups a model's rows into a grid and colours each cell by its value on a continuous colour scale. Three layouts: matrix rows x columns of any two fields (site by category, product by month), each cell an aggregate (count, sum, average, minimum, maximum). cohort a retention style triangle: rows are cohorts (for example the month a CAPA was opened), columns are the periods since, each cell the share of the cohort reached by then. calendar a GitHub style calendar: weeks across, weekdays down, one cell per day. The scale is sequential (one colour, light to strong), diverging (low, middle and high colours around a midpoint) or bands (thresholds with a colour each, like risk ratings). Each row or column can have a scale of its own (rows in different units), or cells can be coloured by a status field (Green, Amber, Red) while still showing their number. Select a cell to list its rows underneath, or to filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
 
 **Required to start:** Model to summarise (one row per record)
 
@@ -2099,6 +2105,13 @@ NX Kit: heat table, attribute schema. A general tabular heat map. It groups a mo
 | Scale starts at (blank = the smallest cell) | `scaleMin` | string |  |  |
 | Scale ends at (blank = the largest cell) | `scaleMax` | string |  |  |
 | Colour cells by | `colourBy` | choice: The cell value, The number shown (for example the percent of row) | `value` |  |
+| Matrix: colour each cell against | `scaleScope` | choice: Every cell (one scale for the whole grid), Its own row (each row uses the whole colour range: for rows in different units), Its own column | `all` |  |
+| Colour by this status field instead of the value (optional, for example Green / Amber / Red; the cell still shows its number) | `colourField` | field |  |  |
+| Status colours: status {n} (list from best to worst) (rows 1 to 8) | `colour{n}Value` | string |  |  |
+| Status colours: status {n} colour (rows 1 to 8) | `colour{n}Colour` | choice: Default (neutral), Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) |  |  |
+| When a cell holds several statuses, colour it by | `colourPick` | choice: The worst status, The latest status (by the date below) | `worst` |  |
+| Worst first: status {n} (optional; blank = the status colours reversed) (rows 1 to 8) | `colourOrder{n}Value` | string |  |  |
+| Date field for the latest status (blank = the column or row field that is grouped by date, else the last row) | `colourDateField` | field |  |  |
 
 ### Order and limits
 
@@ -2170,6 +2183,12 @@ NX Kit: heat table, attribute schema. A general tabular heat map. It groups a mo
 | Percent ({n}) | `textPercent` | string | `{n}%` |  |
 | Week heading in full ({date}) | `textWeekOf` | string | `Week of {date}` |  |
 | Quarter heading ({n}, {year}) | `textQuarter` | string | `Q{n} {year}` |  |
+| Legend: each row has its own scale | `textScaledRow` | string | `Scaled per row` |  |
+| Legend: each column has its own scale | `textScaledColumn` | string | `Scaled per column` |  |
+| Legend: low end of a row or column scale | `textScaleLow` | string | `Low` |  |
+| Legend: high end of a row or column scale | `textScaleHigh` | string | `High` |  |
+| Legend: cells with no status | `textNoStatus` | string | `No status` |  |
+| Tooltip and accessible name: status ({status}) | `textTipStatus` | string | `Status: {status}` |  |
 | Legend: last band ({a}) | `textBandLast` | string | `{a}+` |  |
 | Legend: whole number band ({a} to {b}) | `textBandRange` | string | `{a}-{b}` |  |
 | Legend: band with decimals ({a}, {b}) | `textBandRangeOpen` | string | `{a} to under {b}` |  |
