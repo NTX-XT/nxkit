@@ -347,6 +347,12 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
       if (st.sel && !tree.byId.get(st.sel)) st.sel = null;
       const animClass = P.bool(s, "animate") ? " nx-tm-anim" : "";
       const px = v => (Math.round(v * 100) / 100) + "px";
+      // Words are never broken mid-word: the label wraps at spaces only, and a word wider than the tile is cut with an ellipsis.
+      const labelWords = name => {
+        const out = [];
+        String(name == null ? "" : name).split(/\s+/).filter(Boolean).forEach((w, i) => { if (i) out.push(" "); out.push(h("span", { class: "nx-tm-lw" }, [w])); });
+        return out;
+      };
       const pathText = n => n.path.join(" › ");
       const tipOf = id => (id && st.tip && st.tip.id === id) ? st.tip : null;
 
@@ -390,7 +396,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
         if (it.kind !== "tiny") btn["aria-pressed"] = selected ? "true" : "false";
         if (tipOn) btn["aria-describedby"] = tipId;
         btn.onclick = it.kind === "tiny" ? (e => zoomInto(n, e)) : (() => choose(it));
-        kids.push(h("button", Object.assign(btn, ev), showLbl ? [h("span", { key: "n", class: "nx-tm-ll", styles: { webkitLineClamp: String(lines) } }, [n.name]), showVal ? h("span", { key: "v", class: "nx-tm-lv" }, [sizeText]) : null] : []));
+        kids.push(h("button", Object.assign(btn, ev), showLbl ? [h("span", { key: "n", class: "nx-tm-ll", styles: { webkitLineClamp: String(lines) } }, [h("span", { class: "nx-tm-lt" }, labelWords(n.name))]), showVal ? h("span", { key: "v", class: "nx-tm-lv" }, [sizeText]) : null] : []));
       });
 
       // ---- tooltip ----
