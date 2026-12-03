@@ -46,7 +46,9 @@ let styles = {
       success: col(p, "success", null, "#2E7D32"),
       warning: col(p, "warning", null, "#B26A00"),
       error: col(p, "error", null, "#C62828"),
-      neutral: col(p, "neutral", 3, "#6B7280")
+      neutral: col(p, "neutral", 3, "#6B7280"),
+      orange: col(p, "orange", null, "#E8710A"),
+      on: col(p, "primary", null, "#1F4E79")
     };
     return { default: base };
   },
@@ -68,10 +70,28 @@ let styles = {
       "nx-mp-rsub": { fontSize: s.smallSize, color: s.muted },
       "nx-mp-dot": { width: "10px", height: "10px", flex: "0 0 10px", borderRadius: "50%", border: "2px solid #FFFFFF", boxShadow: "0 0 0 1px rgba(0,0,0,0.15)" },
       "nx-mp-swatches": { display: "none" },
-      "nx-mp-sw-primary": { background: s.primary }, "nx-mp-sw-success": { background: s.success }, "nx-mp-sw-warning": { background: s.warning }, "nx-mp-sw-error": { background: s.error }, "nx-mp-sw-neutral": { background: s.neutral },
+      "nx-mp-sw-primary": { background: s.primary }, "nx-mp-sw-success": { background: s.success }, "nx-mp-sw-warning": { background: s.warning }, "nx-mp-sw-error": { background: s.error }, "nx-mp-sw-neutral": { background: s.neutral }, "nx-mp-sw-orange": { background: s.orange },
       "nx-mp-legend": { display: "flex", gap: "14px", flexWrap: "wrap", fontSize: s.smallSize, color: s.muted },
       "nx-mp-li": { display: "inline-flex", alignItems: "center", gap: "6px" },
-      "nx-mp-err": { fontSize: s.smallSize, color: s.error }
+      "nx-mp-err": { fontSize: s.smallSize, color: s.error },
+      // Heat and graduated modes: switch and legend float over the map; the filter bar sits under it.
+      "nx-mp-seg": { position: "absolute", left: "8px", top: "8px", zIndex: 2, display: "inline-flex", border: `1px solid ${s.border}`, borderRadius: s.radius, overflow: "hidden", background: s.surface, boxShadow: "0 1px 4px rgba(0,0,0,0.2)" },
+      "nx-mp-segbtn": { border: "none", background: "transparent", color: s.text, padding: "5px 12px", fontFamily: s.fontFamily, fontSize: s.smallSize, cursor: "pointer" },
+      "nx-mp-segon": { border: "none", background: s.on, color: s.surface, padding: "5px 12px", fontFamily: s.fontFamily, fontSize: s.smallSize, fontWeight: s.bold, cursor: "pointer" },
+      "nx-mp-ov": { position: "absolute", left: "8px", bottom: "26px", zIndex: 2, width: "max-content", maxWidth: "200px", maxHeight: "calc(100% - 52px)", overflowY: "auto", boxSizing: "border-box", background: s.surface, color: s.text, border: `1px solid ${s.border}`, borderRadius: s.radius, fontSize: "11px", lineHeight: 1.3, boxShadow: "0 1px 4px rgba(0,0,0,0.2)" },
+      "nx-mp-ovh": { display: "block", width: "100%", textAlign: "left", border: "none", background: "transparent", color: s.text, fontFamily: s.fontFamily, fontSize: "11px", fontWeight: s.bold, padding: "4px 8px", cursor: "pointer" },
+      "nx-mp-ovb": { display: "flex", flexDirection: "column", gap: "4px", padding: "0 8px 6px" },
+      "nx-mp-ovt": { fontWeight: s.bold },
+      "nx-mp-ovnote": { color: s.muted, fontSize: "10px" },
+      "nx-mp-ramp": { height: "8px", width: "100%", borderRadius: "4px", border: `1px solid ${s.border}`, boxSizing: "border-box" },
+      "nx-mp-ramplbl": { display: "flex", justifyContent: "space-between", gap: "12px", color: s.muted },
+      "nx-mp-ovrow": { display: "flex", alignItems: "center", gap: "6px" },
+      "nx-mp-sizes": { display: "flex", alignItems: "flex-end", gap: "10px" },
+      "nx-mp-size": { display: "inline-flex", flexDirection: "column", alignItems: "center", gap: "2px", color: s.muted },
+      "nx-mp-circle": { borderRadius: "50%", background: s.neutral, opacity: 0.55, border: "1px solid #FFFFFF", boxShadow: "0 0 0 1px rgba(0,0,0,0.25)", boxSizing: "border-box" },
+      "nx-mp-chip": { width: "10px", height: "10px", flex: "0 0 10px", borderRadius: "50%", border: "1px solid #FFFFFF", boxShadow: "0 0 0 1px rgba(0,0,0,0.25)" },
+      "nx-mp-bar": { display: "flex", alignItems: "center", gap: "12px", fontSize: s.smallSize, color: s.muted },
+      "nx-mp-clear": { border: "none", background: "transparent", color: s.primary, fontFamily: s.fontFamily, fontSize: s.smallSize, fontWeight: s.bold, cursor: "pointer", textDecoration: "underline", padding: 0 }
     };
   }
 };
