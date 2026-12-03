@@ -1860,7 +1860,7 @@ NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (
 
 XML tag: `<nxkit__heatmap/>`
 
-NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 unless you change it) that counts the rows of any page model in each cell, for risk registers and any other scored records (CAPA, safety observations, audit findings). Each cell is coloured by its rating band, from score = likelihood x impact. Select a cell to list its rows underneath, or to filter another model on the page (a table of the same records) to just those rows. An optional second pair of fields adds an Inherent / Residual style toggle. Every word shown is a property. Placeholders are listed on each text property.
+NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 unless you change it) that counts the rows of any page model in each cell, for risk registers and any other scored records (CAPA, safety observations, audit findings). Each cell is coloured by its rating band, from score = likelihood x impact. Select a cell to list its rows underneath, or to filter another model on the page (a table of the same records) to just those rows. An optional second pair of fields adds an Inherent / Residual style toggle. Three styles: count (cells coloured by band, each showing how many rows are in it), score (the classic risk matrix: each cell shows its score, with a count badge) and plot (a smooth gradient with each row drawn as a numbered marker; with a second pair of fields, hollow markers at the first pair join filled markers at the second by an arrow, so the effect of treatment shows). Also: axis swap and origin corner, a risk appetite line, percent or no values, proportional circles, group chips, PNG and CSV export, and a compact mode for dashboard tiles. Movement: the first pair of fields (the first view, for example Inherent) is where a row starts, drawn as a hollow marker; the second pair (the second view, for example Residual) is where it ends, a filled marker joined to the first by an arrow. A row whose two positions are the same shows one filled marker. With movement on, the view toggle is hidden. Every word shown is a property. Placeholders are listed on each text property.
 
 **Required to start:** Model to count (one row per risk)
 
@@ -1874,6 +1874,16 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | Second view: likelihood field (optional, for example residual) | `likelihood2Field` | field |  |  |
 | Second view: impact field (optional, set both to show the toggle) | `impact2Field` | field |  |  |
 | Title field for the list of rows (optional) | `titleField` | field |  |  |
+| Marker label field, for example risk number (plot style; optional, falls back to the row number) | `labelField` | field |  |  |
+| Group field for the chip filter above the matrix, for example category or site (optional) | `groupField` | field |  |  |
+
+### Appetite
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Risk appetite: highest score inside appetite (optional, draws a bold line) | `appetiteScore` | number |  |  |
+| Model holding the appetite (optional, its first row is used) | `appetiteModel` | model |  |  |
+| Field on that model with the appetite score (overrides the number above when it has a value) | `appetiteField` | field |  |  |
 
 ### Rating bands
 
@@ -1896,6 +1906,8 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | Filtered model: its impact field name (blank = same name) | `targetImpactField` | string |  |  |
 | Filtered model: its second-view likelihood field name (blank = same name) | `targetLikelihood2Field` | string |  |  |
 | Filtered model: its second-view impact field name (blank = same name) | `targetImpact2Field` | string |  |  |
+| Filtered model: its marker label field name, used when a plot marker is selected (blank = same name) | `targetLabelField` | string |  |  |
+| Filtered model: its group field name, used by the chips (blank = same name) | `targetGroupField` | string |  |  |
 | Most rows to list under the matrix | `listMax` | number | `25` |  |
 | Publish this event when a cell is selected or cleared (optional) | `clickEvent` | string |  |  |
 
@@ -1903,6 +1915,14 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
+| Style | `style` | choice: Count: cells coloured by rating, showing how many rows, Score: classic risk matrix, showing each cell's score, Plot: gradient with a numbered marker per row | `count` |  |
+| Plot: show movement from the first pair of fields (hollow) to the second (filled) with an arrow, when both are set | `showMovement` | boolean | `true` |  |
+| Count and score styles: value shown (the count) | `valueMode` | choice: Count, Percent of rows shown, None | `count` |  |
+| Count style: draw a circle in each cell sized by its count | `scaleByCount` | boolean | `false` |  |
+| Put likelihood across the bottom and impact up the side | `axisSwap` | boolean | `false` |  |
+| Level 1 starts at | `originCorner` | choice: Bottom left (levels rise upwards), Top left (levels rise downwards) | `bottom-left` |  |
+| Compact (for dashboard tiles: no axis titles, level names or legend, tighter spacing) | `compact` | boolean | `false` |  |
+| Show an Export menu (Download PNG and Download CSV) | `showExport` | boolean | `false` |  |
 | Heading (optional) | `title` | string |  |  |
 | Matrix size (2 to 10 levels each way) | `size` | number | `5` |  |
 | Cell width (px) | `cellSize` | number | `60` |  |
@@ -1919,6 +1939,19 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | Toggle: first view | `textView1` | string | `Inherent` |  |
 | Toggle: second view | `textView2` | string | `Residual` |  |
 | Toggle: accessible name | `textViewGroup` | string | `Rating view` |  |
+| Score style legend: action for critical | `textActionCritical` | string | `Stop` |  |
+| Score style legend: action for high | `textActionHigh` | string | `Urgent action` |  |
+| Score style legend: action for medium | `textActionMedium` | string | `Action` |  |
+| Score style legend: action for low | `textActionLow` | string | `Monitor` |  |
+| Legend: appetite line ({score}) | `textAppetite` | string | `Appetite` |  |
+| Group chips: all | `textAll` | string | `All` |  |
+| Group chips: accessible name | `textGroupLabel` | string | `Filter by group` |  |
+| Export menu button | `textExport` | string | `Export` |  |
+| Export menu: PNG | `textExportPng` | string | `Download PNG` |  |
+| Export menu: CSV | `textExportCsv` | string | `Download CSV` |  |
+| Plot marker accessible name ({title}, {label}, {likelihood}, {l}, {impact}, {i}, {score}, {rating}) | `textMarkerLabel` | string | `{title}, {likelihood} {l}, {impact} {i}, score {score}, {rating}` |  |
+| Plot tooltip: movement line ({from}, {fromScore}, {to}, {toScore}) | `textTipMove` | string | `{from} {fromScore} to {to} {toScore}` |  |
+| Tooltip: position line ({likelihood}, {l}, {impact}, {i}) | `textTipPosition` | string | `{likelihood} {l}, {impact} {i}` |  |
 | Rating name: critical | `textCritical` | string | `Critical` |  |
 | Rating name: high | `textHigh` | string | `High` |  |
 | Rating name: medium | `textMedium` | string | `Medium` |  |
