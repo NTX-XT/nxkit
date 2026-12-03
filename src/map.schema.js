@@ -83,6 +83,7 @@ let schema = {
     bandMediumColour: { type: "picklist", category: HEAT, label: "Band colour: medium", default: "warning", options: BAND_COLOURS },
     bandHighColour: { type: "picklist", category: HEAT, label: "Band colour: high", default: "orange", options: BAND_COLOURS },
     bandCriticalColour: { type: "picklist", category: HEAT, label: "Band colour: critical", default: "error", options: BAND_COLOURS },
+    legendCollapsed: { type: "boolean", category: HEAT, label: "Start with the heat / size legend collapsed", default: false },
     targetModel: { type: "model", category: HEAT, label: "Filter this model when a rolled-up feature is clicked (optional)", default: "" },
     targetField: { type: "string", category: HEAT, label: "Filtered model: its field name (blank = same as the roll-up field)", default: "" },
 
@@ -100,6 +101,8 @@ let schema = {
     textHeatHigh: { type: "string", category: TEXT, label: "Heat legend: high end", default: "Higher" },
     textLegendHeat: { type: "string", category: TEXT, label: "Heat legend: accessible description ({low}, {high})", default: "Heat map: colour runs from {low} to {high}." },
     textLegendHeatTitle: { type: "string", category: TEXT, label: "Heat legend: heading ({field})", default: "Heat: {field}" },
+    textLegend: { type: "string", category: TEXT, label: "Legend: button name", default: "Legend" },
+    textLegendScale: { type: "string", category: TEXT, label: "Size legend: scale note", default: "Samples drawn smaller than on the map" },
     textLegendSize: { type: "string", category: TEXT, label: "Size legend: heading ({field})", default: "Circle size: {field}" },
     textLegendColour: { type: "string", category: TEXT, label: "Colour legend: heading ({field})", default: "Colour: {field}" },
     textLegendCount: { type: "string", category: TEXT, label: "Name used for the count of records in legends", default: "Records" },

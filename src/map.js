@@ -58,13 +58,22 @@ function popupCss() {
   document.head.appendChild(el);
 }
 const numOf = (r, f) => { if (!f) return null; const x = r[f]; if (x === null || x === undefined || x === "") return null; const n = Number(x); return isFinite(n) ? n : null; };
-const fmtN = n => { const x = Math.round(Number(n) * 100) / 100; return isFinite(x) ? String(x) : ""; };
+const fmtN = n => { const x = Math.round(Number(n) * 100) / 100; if (!isFinite(x)) return ""; try { return x.toLocaleString(undefined, { maximumFractionDigits: 2 }); } catch (e) { return String(x); } };
+// Largest 1-2-5 step at or below v (30.25 -> 20, 121 -> 100, 0.34 -> 0.2), with the decimals it needs.
+function nice(v) {
+  if (!(v > 0) || !isFinite(v)) return { v: 0, d: 0 };
+  const p = Math.pow(10, Math.floor(Math.log10(v))); let m = 1;
+  [2, 5, 10].forEach(k => { if (k * p <= v * 1.0000001) m = k; });
+  const x = m * p; return { v: x, d: Math.max(0, -Math.floor(Math.log10(x))) };
+}
+const fmtNice = n => { try { return n.v.toLocaleString(undefined, { maximumFractionDigits: n.d, minimumFractionDigits: n.d }); } catch (e) { return String(n.v); } };
 // The same colour fully transparent, so a heat ramp can start from nothing without a dark fringe.
-function clear0(css) {
+function clear0(css, a) {
+  a = a === undefined ? 0 : a;
   const c = String(css || "").trim(); let m;
-  if ((m = /^#([0-9a-f]{6})$/i.exec(c))) return "rgba(" + parseInt(m[1].slice(0, 2), 16) + "," + parseInt(m[1].slice(2, 4), 16) + "," + parseInt(m[1].slice(4), 16) + ",0)";
-  if ((m = /^#([0-9a-f]{3})$/i.exec(c))) return "rgba(" + parseInt(m[1][0] + m[1][0], 16) + "," + parseInt(m[1][1] + m[1][1], 16) + "," + parseInt(m[1][2] + m[1][2], 16) + ",0)";
-  if ((m = /^rgba?\(([^)]+)\)/i.exec(c))) { const a = m[1].split(/[,\s/]+/).filter(Boolean); if (a.length >= 3) return "rgba(" + a[0] + "," + a[1] + "," + a[2] + ",0)"; }
+  if ((m = /^#([0-9a-f]{6})$/i.exec(c))) return "rgba(" + parseInt(m[1].slice(0, 2), 16) + "," + parseInt(m[1].slice(2, 4), 16) + "," + parseInt(m[1].slice(4), 16) + "," + a + ")";
+  if ((m = /^#([0-9a-f]{3})$/i.exec(c))) return "rgba(" + parseInt(m[1][0] + m[1][0], 16) + "," + parseInt(m[1][1] + m[1][1], 16) + "," + parseInt(m[1][2] + m[1][2], 16) + "," + a + ")";
+  if ((m = /^rgba?\(([^)]+)\)/i.exec(c))) { const q = m[1].split(/[,\s/]+/).filter(Boolean); if (q.length >= 3) return "rgba(" + q[0] + "," + q[1] + "," + q[2] + "," + a + ")"; }
   return "rgba(0,0,0,0)";
 }
 // Filtering another model, as the chip filter and risk heat map do.
@@ -90,7 +99,7 @@ const OSM = {
     schema,
 
     init(c) {
-      c._st = { map: null, el: null, ready: false, err: null, sel: null, popup: null, sig: "", colours: null, mode: null, modeFor: "", psig: "", filt: null, applied: [], busy: false, ferr: null, snap: null };
+      c._st = { map: null, el: null, ready: false, err: null, sel: null, popup: null, sig: "", colours: null, mode: null, legendOpen: null, modeFor: "", psig: "", filt: null, applied: [], busy: false, ferr: null, snap: null };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
     destroy(c) { nx.unsubscribe(c._sub); try { c._st.map && c._st.map.remove(); } catch (e) { } },
@@ -209,9 +218,14 @@ const OSM = {
         if (u.rows.length > 5) html += '<div class="nxmp-pop-s">' + esc(P.txt(s, "textGroupMore", { n: u.rows.length - 5 })) + "</div>";
         return html + "</div>";
       };
-      const heatCols = () => {
+      // Ramp stops [position, colour]. Default: nothing, then translucent amber early (so a lone record reads amber), amber, orange, red.
+      // Custom colours (heatColours) are spread evenly from a transparent start.
+      const heatStops = () => {
         const out = []; P.list(s, "heatColours").forEach(t => { const lc = t.toLowerCase(); if (ROLE_FALLBACK[lc]) out.push(roleCss(lc)); else if (/^(#|rgb|hsl)/i.test(t)) out.push(t); });
-        return out.length ? out : [roleCss("success"), roleCss("warning"), roleCss("error")];
+        if (!out.length) { const w = roleCss("warning"); return [[0, clear0(w)], [0.08, clear0(w, 0.5)], [0.3, w], [0.65, roleCss("orange")], [1, roleCss("error")]]; }
+        const r = [[0, clear0(out[0])]];
+        if (out.length === 1) r.push([1, out[0]]); else out.forEach((cl, i) => r.push([0.1 + 0.9 * i / (out.length - 1), cl]));
+        return r;
       };
 
       const select = (p, fly) => {
@@ -285,9 +299,8 @@ const OSM = {
         else { const p = c._pts.find(x => x.key === pr.key); if (p) { c._select(p, false); if (c._rowFilter) c._rowFilter(p); } }
       };
       const heatPaint = () => {
-        const cols = heatCols(), stops = ["interpolate", ["linear"], ["heatmap-density"], 0, clear0(cols[0])];
-        if (cols.length === 1) stops.push(1, cols[0]); else cols.forEach((cl, i) => { stops.push(0.1 + 0.9 * i / (cols.length - 1), cl); });
-        const r = Math.max(2, P.num(s, "heatRadius") || 28), it = P.num(s, "heatIntensity") || 1;
+        const stops = ["interpolate", ["linear"], ["heatmap-density"]]; heatStops().forEach(x => { stops.push(x[0], x[1]); });
+        const r = Math.max(2, P.num(s, "heatRadius") || 28) * (mode === "both" ? 1.6 : 1), it = P.num(s, "heatIntensity") || 1;
         return { "heatmap-weight": ["get", "w"], "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 0, it, hz, it * 3], "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 0, r * 0.6, hz, r * 1.6], "heatmap-color": stops, "heatmap-opacity": 0.85 };
       };
       const ensure = () => {
@@ -344,6 +357,7 @@ const OSM = {
           ["nxpoints", "nxrawpts"].forEach(id => {
             if (!hasLayer(id)) return;
             const fading = mode === "heat";
+            map.setPaintProperty(id, "circle-radius", (P.num(s, "pointSize") || 8) * (mode === "both" ? 0.6 : 1)); // smaller points let the glow read
             map.setPaintProperty(id, "circle-opacity", fading ? fade[0] : 1);
             map.setPaintProperty(id, "circle-stroke-opacity", fading ? fade[0] : 1);
             map.setLayerZoomRange(id, fading ? hz - 1 : 0, 24); // invisible points are not clickable either
@@ -414,43 +428,54 @@ const OSM = {
           onclick: () => { if (st.mode === m[0] || (!st.mode && mode === m[0])) return; st.mode = m[0]; st.psig = ""; try { st.popup && st.popup.remove(); } catch (e) { } nx.redraw(c); }
         }, [P.txt(s, m[1])]))));
       }
-      // Legend overlay (bottom left) for the heat ramp or the circle sizes and colours. Text carries the same information.
+      // Legend overlay (bottom left, collapsible) for the heat ramp or the circle sizes and colours. Text carries the same information.
       if (extras && P.bool(s, "showLegend") && pts.length && mode !== "points") {
         const ov = [];
         if (mode === "heat" || mode === "both") {
-          const lo = P.txt(s, "textHeatLow"), hi = P.txt(s, "textHeatHigh"), cols = heatCols();
+          const lo = P.txt(s, "textHeatLow"), hi = P.txt(s, "textHeatHigh");
+          const grad = heatStops().slice(1).map(x => x[1] + " " + Math.round(x[0] * 100) + "%").join(", ");
           ov.push(h("span", { key: "t", class: "nx-mp-ovt" }, [P.txt(s, "textLegendHeatTitle", { field: wF || P.txt(s, "textLegendCount") })]));
-          ov.push(h("span", { key: "ramp", class: "nx-mp-ramp", "aria-hidden": "true", styles: { background: "linear-gradient(to right, " + (cols.length === 1 ? cols[0] + ", " + cols[0] : cols.join(", ")) + ")" } }, []));
+          ov.push(h("span", { key: "ramp", class: "nx-mp-ramp", "aria-hidden": "true", styles: { background: "linear-gradient(to right, " + grad + ")" } }, []));
           ov.push(h("span", { key: "rl", class: "nx-mp-ramplbl" }, [h("span", { key: "lo" }, [lo]), h("span", { key: "hi" }, [hi])]));
         }
         if (mode === "graduated") {
           if (vmax > 0 || !sF) {
             ov.push(h("span", { key: "st", class: "nx-mp-ovt" }, [P.txt(s, "textLegendSize", { field: sF || P.txt(s, "textLegendCount") })]));
             const rOf = v => vmax > 0 ? minR + (maxR - minR) * Math.sqrt(Math.max(0, v) / vmax) : (minR + maxR) / 2;
-            ov.push(h("span", { key: "sz", class: "nx-mp-sizes" }, [1, 0.25].map((f, k) => { const v = vmax * f, r = rOf(v); return h("span", { key: "z" + k, class: "nx-mp-size" }, [h("span", { key: "c", class: "nx-mp-circle", "aria-hidden": "true", styles: { width: Math.round(r * 2) + "px", height: Math.round(r * 2) + "px" } }, []), h("span", { key: "v" }, [fmtN(v)])]); })));
+            // Samples are round 1-2-5 values, drawn to scale with each other but shrunk so the largest is about 24px across.
+            const top = nice(vmax), low = nice(top.v / 4), samples = [top].concat(low.v > 0 && low.v < top.v ? [low] : []);
+            const k = Math.min(1, 12 / Math.max(1, rOf(top.v)));
+            ov.push(h("span", { key: "sz", class: "nx-mp-sizes" }, samples.map((n, i) => h("span", { key: "z" + i, class: "nx-mp-size" }, [h("span", { key: "c", class: "nx-mp-circle", "aria-hidden": "true", styles: { width: Math.max(4, Math.round(rOf(n.v) * k * 2)) + "px", height: Math.max(4, Math.round(rOf(n.v) * k * 2)) + "px" } }, []), h("span", { key: "v" }, [fmtNice(n)])]))));
+            if (k < 1) ov.push(h("span", { key: "sn", class: "nx-mp-ovnote" }, [P.txt(s, "textLegendScale")]));
           }
           if (thresholds.length || cF) {
             ov.push(h("span", { key: "ct", class: "nx-mp-ovt" }, [P.txt(s, "textLegendColour", { field: cF || sF || P.txt(s, "textLegendCount") })]));
             if (thresholds.length) {
-              const nb = thresholds.length + 1, rowsB = [];
+              const nb = thresholds.length + 1;
               for (let b = 0; b < nb; b++) {
                 const rng = b === 0 ? P.txt(s, "textRangeUnder", { n: fmtN(thresholds[0]) }) : b === nb - 1 ? P.txt(s, "textRangeFrom", { n: fmtN(thresholds[b - 1]) }) : P.txt(s, "textRangeBetween", { a: fmtN(thresholds[b - 1]), b: fmtN(thresholds[b]) });
-                rowsB.push(h("span", { key: "b" + b, class: "nx-mp-ovrow" }, [h("span", { key: "d", class: "nx-mp-chip nx-mp-sw-" + bandRole(b), "aria-hidden": "true" }, []), h("span", { key: "x" }, [P.txt(s, "textBand" + BAND_KEYS[b]) + " " + rng])]));
+                ov.push(h("span", { key: "b" + b, class: "nx-mp-ovrow" }, [h("span", { key: "d", class: "nx-mp-chip nx-mp-sw-" + bandRole(b), "aria-hidden": "true" }, []), h("span", { key: "x" }, [P.txt(s, "textBand" + BAND_KEYS[b]) + " " + rng])]));
               }
-              ov.push(h("span", { key: "bands", class: "nx-mp-ovgrid" }, rowsB));
             } else {
-              const seen = {}; units.forEach(u => { const k = u.cv || ""; if (!seen[k]) seen[k] = { kind: u.kind, n: 0 }; seen[k].n++; });
-              Object.keys(seen).forEach(k => ov.push(h("span", { key: "s" + k, class: "nx-mp-ovrow" }, [h("span", { key: "d", class: "nx-mp-chip nx-mp-sw-" + seen[k].kind, "aria-hidden": "true" }, []), h("span", { key: "x" }, [k + " (" + seen[k].n + ")"])])));
+              const seen = {}; units.forEach(u => { const k2 = u.cv || ""; if (!seen[k2]) seen[k2] = { kind: u.kind, n: 0 }; seen[k2].n++; });
+              Object.keys(seen).forEach(k2 => ov.push(h("span", { key: "s" + k2, class: "nx-mp-ovrow" }, [h("span", { key: "d", class: "nx-mp-chip nx-mp-sw-" + seen[k2].kind, "aria-hidden": "true" }, []), h("span", { key: "x" }, [k2 + " (" + seen[k2].n + ")"])])));
             }
           }
         }
-        if (ov.length) mapKids.push(h("div", { key: "ov", class: "nx-mp-ov", role: "group", "aria-label": mode === "graduated" ? P.txt(s, "textLegendSize", { field: sF || P.txt(s, "textLegendCount") }) : P.txt(s, "textLegendHeat", { low: P.txt(s, "textHeatLow"), high: P.txt(s, "textHeatHigh") }) }, ov));
+        if (ov.length) {
+          const open = st.legendOpen === null || st.legendOpen === undefined ? !P.bool(s, "legendCollapsed") : st.legendOpen;
+          const label = mode === "graduated" ? P.txt(s, "textLegendSize", { field: sF || P.txt(s, "textLegendCount") }) : P.txt(s, "textLegendHeat", { low: P.txt(s, "textHeatLow"), high: P.txt(s, "textHeatHigh") });
+          mapKids.push(h("div", { key: "ov", class: "nx-mp-ov", role: "group", "aria-label": label }, [
+            h("button", { key: "lh", type: "button", class: "nx-mp-ovh", "aria-expanded": open ? "true" : "false", onclick: () => { st.legendOpen = !open; nx.redraw(c); } }, [h("span", { key: "a", "aria-hidden": "true" }, [open ? "\u25BE " : "\u25B8 "]), P.txt(s, "textLegend")]),
+            open ? h("div", { key: "lb", class: "nx-mp-ovb" }, ov) : null
+          ]));
+        }
       }
       const mapEl = h("div", { key: "mapbox", class: "nx-mp-box", styles: { height } }, mapKids);
       const swatches = h("div", { key: "sw", class: "nx-mp-swatches", "aria-hidden": "true" }, (extras ? KINDS.concat(["orange"]) : KINDS).map(k => h("span", { key: k, "data-nxmp-sw": k, class: "nx-mp-sw-" + k }, [])));
       if (P.bool(s, "showList") && pts.length) {
         const list = h("div", { key: "list", class: "nx-mp-list", styles: { maxHeight: height } }, pts.map(p => h("button", {
-          key: "r" + p.key, type: "button", class: "nx-mp-row" + (st.sel === p.key ? " nx-mp-row-on" : ""), onclick: () => select(p, true)
+          key: "r" + p.key, type: "button", class: "nx-mp-row" + (st.sel === p.key ? " nx-mp-row-on" : ""), onclick: () => { select(p, true); if (c._rowFilter) c._rowFilter(p); }
         }, [
           h("span", { key: "d", class: "nx-mp-dot nx-mp-sw-" + p.kind }, []),
           h("span", { key: "tx", class: "nx-mp-rtext" }, [h("span", { key: "t", class: "nx-mp-rtitle" }, [p.title]), p.sub || p.status ? h("span", { key: "s", class: "nx-mp-rsub" }, [[p.sub, p.status].filter(Boolean).join(" · ")]) : h("span", { key: "s" }, [])])
