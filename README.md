@@ -20,10 +20,8 @@ The showcase app (included) has a page per component with live sample data for a
 | **Map.** Records as points coloured by status, using OpenStreetMap tiles. | **Properties panel.** Everything is set here: lists like the board's columns are entered a row at a time. |
 | ![File gallery](docs/images/gallery.jpg) | |
 | **File gallery.** Files on a record with thumbnails and a preview, and a searchable help centre built from a table with a file column. | |
-<!-- Uncomment these two rows, and move them up under the File gallery row, once docs/images/risk-heat-map.jpg and docs/images/heat-table-and-treemap.jpg exist:
 | ![Risk heat map](docs/images/risk-heat-map.jpg) | ![Heat table and treemap](docs/images/heat-table-and-treemap.jpg) |
 | **Risk heat map.** A risk matrix with scores, an appetite line and group chips; the plot style shows each risk moving from inherent to residual. | **Heat table and treemap.** Site by category coloured by average residual score, and a treemap sized and coloured by residual score. |
--->
 
 ## What's in a release
 
