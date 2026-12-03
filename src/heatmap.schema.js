@@ -12,12 +12,16 @@
 // plot (a smooth gradient with each row drawn as a numbered marker; with a second pair
 // of fields, hollow markers at the first pair join filled markers at the second by an
 // arrow, so the effect of treatment shows). Also: axis swap and origin corner, a risk
-// appetite line, percent or no values, proportional circles, group chips, PNG and CSV
-// export, and a compact mode for dashboard tiles.
+// appetite line (a fixed score, or read from a model: its first row, or one row per group with
+// the line following the chosen group chip), percent or no values, proportional circles, group
+// chips, PNG and CSV export, and a compact mode for dashboard tiles.
+// Plot markers carry their label only when they are big enough to read (9px radius or more); in a
+// crowded cell they become plain dots, with the label in the tooltip and the accessible name.
 // Movement: the first pair of fields (the first view, for example Inherent) is where a row starts,
 // drawn as a hollow marker; the second pair (the second view, for example Residual) is where it ends,
 // a filled marker joined to the first by an arrow (movementMode rows; the arrows are faint until a marker is hovered,
 // focused or selected), or, with movementMode flows, one arrow per pair of cells with a count and a bubble per cell.
+// Left on its default (auto), rows switches to flows when more than 30 rows moved (movementAutoFlows).
 // A row whose two positions are the same shows one
 // filled marker. With movement on, the view toggle is hidden.
 // Every word shown is a property. Placeholders are listed on each text property.
@@ -45,8 +49,13 @@ let schema = {
 
     // ---- Appetite ----
     appetiteScore: { type: "number", category: APPETITE, label: "Risk appetite: highest score inside appetite (optional, draws a bold line)", default: "" },
-    appetiteModel: { type: "model", category: APPETITE, label: "Model holding the appetite (optional, its first row is used)", default: "" },
+    appetiteModel: { type: "model", category: APPETITE, label: "Model holding the appetite (optional; its first row is used, or one row per group when the group field below is set)", default: "" },
     appetiteField: { type: "field", category: APPETITE, label: "Field on that model with the appetite score (overrides the number above when it has a value)", default: "" },
+    appetiteGroupField: { type: "field", category: APPETITE, label: "Field on that model naming the group each row is for, for example category (optional: with a group chip chosen, the row whose value equals the chip sets the line)", default: "" },
+    appetiteAllMode: { type: "picklist", category: APPETITE, label: "With All chosen (and a group field set above), the appetite line is", default: "hide", options: [
+      { value: "hide", label: "Hidden (each group has its own appetite)" },
+      { value: "min", label: "The lowest appetite of any group (the strictest)" },
+      { value: "max", label: "The highest appetite of any group" }] },
 
     // ---- Rating bands ----
     criticalFrom: { type: "number", category: RATING, label: "Critical from score (likelihood x impact)", default: "16" },
@@ -74,9 +83,11 @@ let schema = {
       { value: "score", label: "Score: classic risk matrix, showing each cell's score" },
       { value: "plot", label: "Plot: gradient with a numbered marker per row" }] },
     showMovement: { type: "boolean", category: DISPLAY, label: "Plot: show movement from the first pair of fields (hollow) to the second (filled) with an arrow, when both are set", default: true },
-    movementMode: { type: "picklist", category: DISPLAY, label: "Plot movement drawn as", default: "rows", options: [
+    movementMode: { type: "picklist", category: DISPLAY, label: "Plot movement drawn as", default: "auto", options: [
+      { value: "auto", label: "Automatic: rows, or flows when more rows moved than the number below" },
       { value: "rows", label: "Rows: an arrow for each row that moved (the arrows fade until a marker is hovered, focused or selected)" },
       { value: "flows", label: "Flows: one arrow for each pair of cells, thicker with more rows and labelled with the count" }] },
+    movementAutoFlows: { type: "number", category: DISPLAY, label: "Automatic movement: switch to flows when more rows than this moved", default: "30" },
     valueMode: { type: "picklist", category: DISPLAY, label: "Count and score styles: value shown (the count)", default: "count", options: [
       { value: "count", label: "Count" }, { value: "percent", label: "Percent of rows shown" }, { value: "none", label: "None" }] },
     scaleByCount: { type: "boolean", category: DISPLAY, label: "Count style: draw a circle in each cell sized by its count", default: false },
@@ -102,7 +113,10 @@ let schema = {
     textActionHigh: { type: "string", category: TEXT, label: "Score style legend: action for high", default: "Urgent action" },
     textActionMedium: { type: "string", category: TEXT, label: "Score style legend: action for medium", default: "Action" },
     textActionLow: { type: "string", category: TEXT, label: "Score style legend: action for low", default: "Monitor" },
-    textAppetite: { type: "string", category: TEXT, label: "Legend: appetite line ({score})", default: "Appetite" },
+    textAppetite: { type: "string", category: TEXT, label: "Legend: appetite line ({score})", default: "Appetite {score}" },
+    textAppetiteGroup: { type: "string", category: TEXT, label: "Legend: appetite line for the chosen group ({group}, {score})", default: "{group} appetite {score}" },
+    textAppetiteMin: { type: "string", category: TEXT, label: "Legend: appetite line when it is the lowest of the groups ({score})", default: "Lowest appetite {score}" },
+    textAppetiteMax: { type: "string", category: TEXT, label: "Legend: appetite line when it is the highest of the groups ({score})", default: "Highest appetite {score}" },
     textAll: { type: "string", category: TEXT, label: "Group chips: all", default: "All" },
     textGroupLabel: { type: "string", category: TEXT, label: "Group chips: accessible name", default: "Filter by group" },
     textExport: { type: "string", category: TEXT, label: "Export menu button", default: "Export" },

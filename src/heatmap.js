@@ -21,6 +21,9 @@
 //   plot   a smooth gradient with each row drawn as a numbered marker. With a second
 //          pair of fields, a hollow marker at the first pair (for example inherent)
 //          is joined by an arrow to a filled marker at the second pair (residual).
+// Plot markers show their label only when 9px or larger; in a crowded cell they are plain dots (label in
+// the tooltip and accessible name). movementMode auto (the default) draws flows when more than 30 rows moved.
+// The appetite line can follow the group chip when the appetite model has one row per group.
 // Other options: swap the axes, start level 1 top or bottom, a risk appetite line,
 // percent or no values, proportional circles, group chips (client-side filter),
 // PNG and CSV export (the PNG is drawn from an SVG built here, no libraries), and a
@@ -96,13 +99,20 @@ function markers(data, n, pairs, mode, keep) {
   });
   return { items, arrows, unscored };
 }
-// Place c markers of radius up to rMax inside a w by h cell: the largest radius (down to
-// rMin) at which they fit as a centred block of rows, so markers in one cell never overlap.
-// Past that they are spread tighter and overlap a little. Deterministic. Returns { r, pts }.
+// A marker is only given a text label when its radius is at least this many px (a 3 character
+// label is about 8px type at this radius). Smaller markers are plain dots; the label stays in the
+// tooltip and the accessible name.
+const LABEL_MIN_R = 9, DOT_MIN_R = 3;
+// Place c markers of radius up to rMax inside a w by h cell: the largest radius at which they fit
+// as a centred block of rows, so markers in one cell never overlap. Radii of LABEL_MIN_R and up
+// (labelled markers) are tried first; when the markers do not fit at that size they become plain
+// dots, as large as will fit down to DOT_MIN_R, using the whole cell. Past that they are spread
+// tighter and overlap a little. Deterministic. Returns { r, pts }.
 function pack(c, w, h, rMax, rMin) {
   const pad = 3, aw = Math.max(1, w - 2 * pad), ah = Math.max(1, h - 2 * pad);
+  const lo = Math.min(rMin, DOT_MIN_R);
   let r = rMax, cols = 1, rows = 1, found = false;
-  for (; r >= rMin; r--) {
+  for (; r >= lo; r--) {
     const px = 2 * r + 2, cm = Math.max(1, Math.floor(aw / px)), rm = Math.max(1, Math.floor(ah / px));
     if (cm * rm >= c) {
       cols = Math.min(cm, Math.max(1, Math.ceil(Math.sqrt(c * aw / ah))));
@@ -111,7 +121,7 @@ function pack(c, w, h, rMax, rMin) {
       found = true; break;
     }
   }
-  if (!found) { r = rMin; cols = Math.max(1, Math.floor(aw / (2 * r + 2))); while (cols * cols < c && cols < c) cols++; rows = Math.ceil(c / cols); }
+  if (!found) { r = lo; cols = Math.max(1, Math.floor(aw / (2 * r + 2))); while (cols * cols < c && cols < c) cols++; rows = Math.ceil(c / cols); }
   const pitchX = Math.min(2 * r + 3, aw / cols), pitchY = Math.min(2 * r + 3, ah / rows);
   const pts = [];
   for (let k = 0; k < c; k++) {
@@ -285,11 +295,30 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       const vars = (l, i, count, rating) => ({ likelihood: axisL, impact: axisI, l, i, count, noun: noun(count), rating: rating || "", score: l * i });
 
       // ---- appetite: the highest score inside appetite (a number, or read from a model) ----
-      let appetite = null;
-      { const am = nx.findModel(P.prop(s, "appetiteModel")), af = P.prop(s, "appetiteField");
-        if (am && af) { const r0 = nx.rows(am)[0]; const v = r0 ? r0[af] : null; if (v != null && v !== "" && isFinite(Number(v))) appetite = Number(v); }
+      // With appetiteGroupField (a field on the appetite model, for example category) the appetite model has
+      // one row per group: the row matching the chosen chip is used. With All chosen the line is hidden
+      // (appetiteAllMode hide, the default), or is the lowest (min) or highest (max) appetite of any group.
+      // appetiteKind says which: "" (one value), "group", "min" or "max", for the legend. The fixed score is
+      // the fallback when the model gives nothing.
+      let appetite = null, appetiteKind = "";
+      { const am = nx.findModel(P.prop(s, "appetiteModel")), af = P.prop(s, "appetiteField"), agf = P.prop(s, "appetiteGroupField");
+        const num = v => v != null && String(v).trim() !== "" && isFinite(Number(v)) ? Number(v) : null;
+        if (am && af) {
+          const arows = nx.rows(am);
+          if (agf) {
+            const same = (a, b) => String(a == null ? "" : a).trim().toLowerCase() === String(b == null ? "" : b).trim().toLowerCase();
+            if (st.group != null) {
+              const hit = arows.find(r => same(r[agf], st.group) && num(r[af]) != null);
+              if (hit) { appetite = num(hit[af]); appetiteKind = "group"; }
+            } else {
+              const mode = P.prop(s, "appetiteAllMode"), vals = arows.map(r => num(r[af])).filter(v => v != null);
+              if ((mode === "min" || mode === "max") && vals.length) { appetite = mode === "min" ? Math.min.apply(null, vals) : Math.max.apply(null, vals); appetiteKind = mode; }
+            }
+          } else { const r0 = arows[0]; appetite = r0 ? num(r0[af]) : null; }
+        }
         const fixed = P.prop(s, "appetiteScore");
-        if (appetite == null && fixed != null && fixed !== "" && isFinite(Number(fixed))) appetite = Number(fixed); }
+        if (appetite == null && num(fixed) != null) { appetite = num(fixed); appetiteKind = ""; } }
+      const appetiteLabel = () => P.txt(s, appetiteKind === "group" ? "textAppetiteGroup" : appetiteKind === "min" ? "textAppetiteMin" : appetiteKind === "max" ? "textAppetiteMax" : "textAppetite", { score: appetite, group: st.group == null ? "" : st.group });
 
       // ---- geometry. Axes: likelihood up the side unless swapped; level 1 at the bottom unless top-left. ----
       const yNames = compact ? [] : (swap ? iNames : lNames), xNames = compact ? [] : (swap ? lNames : iNames);
@@ -324,10 +353,14 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       ] : [];
 
       // ---- the data for the style ----
-      const flowsMode = movement && P.prop(s, "movementMode") === "flows";
+      // movementMode: rows, flows, or (the default, unset) auto: rows, switching to flows when more rows
+      // moved than movementAutoFlows (default 30), because that many arrows is a tangle.
+      const modeProp = P.prop(s, "movementMode");
+      let flowsMode = false;
       let calc = null, pl = null, aGeo = [], fl = null;
       if (plot) {
         pl = markers(data, n, pairF, movement ? "move" : st.view, inGroup);
+        if (movement) flowsMode = modeProp === "flows" || (modeProp !== "rows" && pl.arrows.length > (P.num(s, "movementAutoFlows") || 30));
         pl.items.forEach(it => { const raw = labelField ? it.row[labelField] : null; it.label = shortId(raw, it.k); it.key = raw == null || String(raw).trim() === "" ? null : String(raw); it.id = it.kind + it.k; });
         const rMax = Math.max(7, Math.min(12, Math.round(Math.min(cw, rh) * 0.18)));
         const cellXY = (l, i) => ({ x: x0(xOf(l, i)), y: y0(rowOfYLevel(yOf(l, i))) });
@@ -356,13 +389,13 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
           });
           fl = { bubbles, flows };
         } else {
-          const slotted = movement && slotLayout(pl.items, cw, rh, rMax, 6);
+          const slotted = movement && (slotLayout(pl.items, cw, rh, rMax, LABEL_MIN_R) || slotLayout(pl.items, cw, rh, Math.min(rMax, LABEL_MIN_R - 1), 5));
           if (slotted) pl.items.forEach(it => { const o = cellXY(it.l, it.i); it.cx = o.x + it.sx; it.cy = o.y + it.sy; });
           else {
             const byCell = {};
             pl.items.forEach(it => { const kk = it.l + "," + it.i; (byCell[kk] = byCell[kk] || []).push(it); });
             Object.keys(byCell).forEach(kk => {
-              const list = byCell[kk], o = cellXY(list[0].l, list[0].i), pk = pack(list.length, cw, rh, rMax, 6);
+              const list = byCell[kk], o = cellXY(list[0].l, list[0].i), pk = pack(list.length, cw, rh, rMax, DOT_MIN_R);
               list.forEach((it, k) => { it.r = pk.r; it.cx = o.x + pk.pts[k].x; it.cy = o.y + pk.pts[k].y; });
             });
           }
@@ -511,7 +544,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
         } else {
           const markerNode = it => {
             const score = it.l * it.i, band = bandOf(score, cfg), isSel = rowSel(it);
-            const active = st.tip === it.id, fs = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6)));
+            const active = st.tip === it.id, fs = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6))), dot = it.r < LABEL_MIN_R;
             const ttl = titleOf(it.row, it.k);
             const mv = it.move ? moveText(it.move.a, it.move.b) : "";
             const lab = P.txt(s, "textMarkerLabel", Object.assign(vars(it.l, it.i, 1, bandName(band)), { title: ttl, label: it.label })) + (mv ? ", " + mv : "");
@@ -528,7 +561,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
               isSel ? h("circle", { key: "r2", cx, cy, r: String(it.r + 3.5), class: "nx-hm-mkring2" }, []) : null,
               isSel || active ? h("circle", { key: "r1", cx, cy, r: String(it.r + 3), class: "nx-hm-mkring" }, []) : null,
               h("circle", { key: "c", cx, cy, r: String(it.r), class: it.kind === "hollow" ? "nx-hm-mkhollow" : "nx-hm-mkfill" }, []),
-              h("text", { key: "t", x: cx, y: cy, dy: "0.35em", "font-size": fs.toFixed(1), class: it.kind === "hollow" ? "nx-hm-mktd" : "nx-hm-mkt" }, [it.label])
+              dot ? null : h("text", { key: "t", x: cx, y: cy, dy: "0.35em", "font-size": fs.toFixed(1), class: it.kind === "hollow" ? "nx-hm-mktd" : "nx-hm-mkt" }, [it.label])
             ]);
           };
           // hollow markers first, filled on top, so an arrow's head is never covered by its own start
@@ -569,7 +602,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
         });
         if (appetite != null) items.push(h("span", { key: "lgapp", class: "nx-hm-lg" }, [
           h("svg", { key: "sw", width: "18", height: "12", viewBox: "0 0 18 12", "aria-hidden": "true" }, [h("path", { key: "h", d: "M1 6H17", class: "nx-hm-apphalo" }, []), h("path", { key: "l", d: "M1 6H17", class: "nx-hm-app" }, [])]),
-          h("span", { key: "t" }, [P.txt(s, "textAppetite", { score: appetite })])
+          h("span", { key: "t" }, [appetiteLabel()])
         ]));
         if (movement) {
           items.push(h("span", { key: "lgm1", class: "nx-hm-lg" }, [h("svg", { key: "sw", width: "14", height: "14", viewBox: "0 0 14 14", "aria-hidden": "true" }, [h("circle", { key: "c", cx: "7", cy: "7", r: "5.5", class: "nx-hm-lgline" }, [])]), h("span", { key: "t" }, [P.txt(s, "textView1")])]));
@@ -806,7 +839,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
             });
             pl.items.slice().sort((a, b) => (a.kind === "hollow" ? 0 : 1) - (b.kind === "hollow" ? 0 : 1)).forEach(it => {
               const hol = it.kind === "hollow", fsz = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6)));
-              o.push('<circle cx="' + it.cx.toFixed(1) + '" cy="' + it.cy.toFixed(1) + '" r="' + it.r + '" ' + (hol ? 'fill="#FFFFFF" fill-opacity="0.78" stroke="' + INK + '" stroke-width="2"' : 'fill="' + INK + '" stroke="#FFFFFF" stroke-width="1.5"') + '/>' + txt(it.cx, it.cy + fsz * 0.35, it.label, 'font-size="' + fsz.toFixed(1) + '" font-weight="700" text-anchor="middle" fill="' + (hol ? INK : "#FFFFFF") + '"'));
+              o.push('<circle cx="' + it.cx.toFixed(1) + '" cy="' + it.cy.toFixed(1) + '" r="' + it.r + '" ' + (hol ? 'fill="#FFFFFF" fill-opacity="0.78" stroke="' + INK + '" stroke-width="2"' : 'fill="' + INK + '" stroke="#FFFFFF" stroke-width="1.5"') + '/>' + (it.r < LABEL_MIN_R ? '' : txt(it.cx, it.cy + fsz * 0.35, it.label, 'font-size="' + fsz.toFixed(1) + '" font-weight="700" text-anchor="middle" fill="' + (hol ? INK : "#FFFFFF") + '"')));
             });
           }
         }
@@ -820,7 +853,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
             const act = style === "score" ? bandAction(b) : "", tx = bandName(b) + " " + rg + (act ? ": " + act : "");
             legend.push({ w: 18 + tx.length * 6.2 + 14, svg: x => '<rect x="' + x + '" y="0" width="12" height="12" rx="3" fill="' + fill(b)[0] + '"/>' + txt(x + 18, 10, tx, 'font-size="11" fill="' + MUTED + '"') });
           });
-          if (appetite != null) { const tx = P.txt(s, "textAppetite", { score: appetite }); legend.push({ w: 24 + tx.length * 6.2 + 14, svg: x => '<path d="M' + x + ' 6H' + (x + 16) + '" stroke="#FFFFFF" stroke-width="5"/><path d="M' + x + ' 6H' + (x + 16) + '" stroke="' + INK + '" stroke-width="2.5"/>' + txt(x + 22, 10, tx, 'font-size="11" fill="' + MUTED + '"') }); }
+          if (appetite != null) { const tx = appetiteLabel(); legend.push({ w: 24 + tx.length * 6.2 + 14, svg: x => '<path d="M' + x + ' 6H' + (x + 16) + '" stroke="#FFFFFF" stroke-width="5"/><path d="M' + x + ' 6H' + (x + 16) + '" stroke="' + INK + '" stroke-width="2.5"/>' + txt(x + 22, 10, tx, 'font-size="11" fill="' + MUTED + '"') }); }
           if (movement) {
             const a1 = P.txt(s, "textView1"), a2 = P.txt(s, "textView2");
             legend.push({ w: 20 + a1.length * 6.2 + 14, svg: x => '<circle cx="' + (x + 6) + '" cy="6" r="5.5" fill="none" stroke="' + INK + '" stroke-width="1.5"/>' + txt(x + 18, 10, a1, 'font-size="11" fill="' + MUTED + '"') });
