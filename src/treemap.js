@@ -128,7 +128,10 @@ function build(data, cfg) {
     if (aggLeaf) { leaf.kind = "leaf"; leaf.n++; leaf.sum += w; leaf.rows.push(r); }
     else {
       const lv = cfg.label ? text(r, cfg.label) : null;
-      leaf = newNode(node.id + SEP + "row" + idx, "leaf", lv == null ? cfg.untitled : lv, node.path.concat([lv == null ? cfg.untitled : lv]), levels + 1);
+      // Key a tile by the record's id where there is one, so a requery that reorders rows keeps
+      // each tile with its own record (the row index alone would hand tile 5 another record's label).
+      const rid = r._id != null ? r._id : r.Id != null ? r.Id : r.id != null ? r.id : null;
+      leaf = newNode(node.id + SEP + "row" + (rid != null ? "#" + String(rid) : idx), "leaf", lv == null ? cfg.untitled : lv, node.path.concat([lv == null ? cfg.untitled : lv]), levels + 1);
       leaf.raw = node.raw.concat([lv == null ? "" : lv]); leaf.size = w; leaf.n = 1; leaf.rows = [r];
       node.children.push(leaf); byId.set(leaf.id, leaf); chain.push(leaf);
     }
@@ -350,7 +353,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
       // Words are never broken mid-word: the label wraps at spaces only, and a word wider than the tile is cut with an ellipsis.
       const labelWords = name => {
         const out = [];
-        String(name == null ? "" : name).split(/\s+/).filter(Boolean).forEach((w, i) => { if (i) out.push(" "); out.push(h("span", { class: "nx-tm-lw" }, [w])); });
+        String(name == null ? "" : name).split(/\s+/).filter(Boolean).forEach((w, i) => { if (i) out.push(" "); out.push(h("span", { key: "w" + i, class: "nx-tm-lw" }, [w])); }); // keyed: maquette throws on unkeyed same-type siblings when the count changes
         return out;
       };
       const pathText = n => n.path.join(" › ");
@@ -396,7 +399,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
         if (it.kind !== "tiny") btn["aria-pressed"] = selected ? "true" : "false";
         if (tipOn) btn["aria-describedby"] = tipId;
         btn.onclick = it.kind === "tiny" ? (e => zoomInto(n, e)) : (() => choose(it));
-        kids.push(h("button", Object.assign(btn, ev), showLbl ? [h("span", { key: "n", class: "nx-tm-ll", styles: { webkitLineClamp: String(lines) } }, [h("span", { class: "nx-tm-lt" }, labelWords(n.name))]), showVal ? h("span", { key: "v", class: "nx-tm-lv" }, [sizeText]) : null] : []));
+        kids.push(h("button", Object.assign(btn, ev), showLbl ? [h("span", { key: "n", class: "nx-tm-ll", styles: { webkitLineClamp: String(lines) } }, [h("span", { key: "t", class: "nx-tm-lt" }, labelWords(n.name))]), showVal ? h("span", { key: "v", class: "nx-tm-lv" }, [sizeText]) : null] : []));
       });
 
       // ---- tooltip ----

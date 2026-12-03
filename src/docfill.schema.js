@@ -62,6 +62,9 @@ let schema = {
     pdfUrl: { type: "string", category: BEHAVIOUR, label: "pdf.js script URL", default: "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js" },
     pdfWorkerUrl: { type: "string", category: BEHAVIOUR, label: "pdf.js worker URL", default: "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js" },
     ocrUrl: { type: "string", category: BEHAVIOUR, label: "Tesseract.js script URL", default: "https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js" },
+    ocrWorkerUrl: { type: "string", category: BEHAVIOUR, label: "Tesseract.js worker URL", default: "https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js" },
+    ocrCoreUrl: { type: "string", category: BEHAVIOUR, label: "Tesseract.js engine folder URL", default: "https://unpkg.com/tesseract.js-core@5.1.1" },
+    ocrLangUrl: { type: "string", category: BEHAVIOUR, label: "Tesseract.js language data URL", default: "https://tessdata.projectnaptha.com/4.0.0" },
 
     // ---- Text ----
     textChoose: { type: "string", category: TEXT, label: "Choose file button", default: "Choose a document" },

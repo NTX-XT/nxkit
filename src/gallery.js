@@ -18,13 +18,32 @@ const schema = skuidRequire("gallery.schema.js");
 const nx = skuidRequire("nxcommon.js");
 const P = nx.forSchema(schema);
 
+// SVG is treated as a plain file (icon and download only): it can carry script.
 function kindOf(x) {
   const t = String(x.contentType || "").toLowerCase(), n = String(x.name || "").toLowerCase();
-  if (/^image\/(png|jpe?g|gif|webp|bmp|svg\+xml)$/.test(t) || /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(n)) return "image";
+  if (/svg/.test(t) || /\.svg$/.test(n)) return "file";
+  if (/^image\/(png|jpe?g|gif|webp|bmp)$/.test(t) || /\.(png|jpe?g|gif|webp|bmp)$/.test(n)) return "image";
   if (t === "application/pdf" || /\.pdf$/.test(n)) return "pdf";
   if (/^text\//.test(t) || /(json|xml)$/.test(t) || /\.(txt|csv|md|json|log|xml)$/.test(n)) return "text";
   return "file";
 }
+// The type the browser is told a stored file has. Never the uploader's own type: a file
+// called invoice.pdf uploaded as text/html would otherwise run as a page in this app's
+// origin when previewed or opened in a new tab. Images keep a raster image type, PDFs are
+// always PDFs, text is always plain text, and anything else can only be downloaded.
+const RASTER = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" };
+function safeType(x) {
+  const k = kindOf(x);
+  if (k === "pdf") return "application/pdf";
+  if (k === "text") return "text/plain;charset=utf-8";
+  if (k === "image") {
+    const t = String(x.contentType || "").toLowerCase(), m = /\.([a-z]+)$/.exec(String(x.name || "").toLowerCase());
+    if (/^image\/(png|jpeg|gif|webp|bmp)$/.test(t)) return t;
+    return (m && RASTER[m[1]]) || "application/octet-stream";
+  }
+  return "application/octet-stream";
+}
+const safeBlob = (x, b) => new Blob([b], { type: safeType(x) });
 function ext(x) { const m = /\.([a-z0-9]{1,5})$/i.exec(String(x.name || "")); return m ? m[1].toUpperCase() : (kindOf(x) === "pdf" ? "PDF" : "FILE"); }
 function size(b) { b = Number(b) || 0; if (!b) return ""; if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB"; return Math.max(1, Math.round(b / 1024)) + " KB"; }
 // Conventional file-type colours, so a PDF looks like a PDF whatever the theme.
@@ -88,7 +107,8 @@ function icon(h, x, px, key) {
       const ensure = (row, x) => {
         if (st.blobs[x.id] || st.loading[x.id]) return;
         st.loading[x.id] = true;
-        nx.fileGet(f, row, field, x.id).then(b => {
+        nx.fileGet(f, row, field, x.id).then(b0 => {
+          const b = safeBlob(x, b0);
           st.blobs[x.id] = { blob: b, url: URL.createObjectURL(b) };
           if (kindOf(x) === "text") return b.text().then(t => { st.texts[x.id] = t.slice(0, 200000); });
         }).catch(e => { st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); })
@@ -97,7 +117,7 @@ function icon(h, x, px, key) {
       const download = (row, x) => {
         const go = () => { const a = document.createElement("a"); a.href = st.blobs[x.id].url; a.download = x.name || "file"; document.body.appendChild(a); a.click(); a.remove(); };
         if (st.blobs[x.id]) return go();
-        nx.fileGet(f, row, field, x.id).then(b => { st.blobs[x.id] = { blob: b, url: URL.createObjectURL(b) }; go(); }, e => { st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message }); nx.redraw(c); });
+        nx.fileGet(f, row, field, x.id).then(b0 => { const b = safeBlob(x, b0); st.blobs[x.id] = { blob: b, url: URL.createObjectURL(b) }; go(); }, e => { st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message }); nx.redraw(c); });
       };
       const open = (row, files, i) => {
         if (!canPreview) return download(row, files[i]);

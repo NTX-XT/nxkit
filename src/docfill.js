@@ -34,7 +34,7 @@ function loadScript(url, globalName) {
   if (window[globalName]) return Promise.resolve(window[globalName]);
   if (loads[url]) return loads[url];
   loads[url] = new Promise((res, rej) => {
-    const el = document.createElement("script"); el.src = url; el.async = true;
+    const el = nx.withSri(document.createElement("script"), url); el.src = url; el.async = true;
     el.onload = () => window[globalName] ? res(window[globalName]) : rej(new Error(globalName + " did not load"));
     el.onerror = () => { delete loads[url]; rej(new Error("Couldn't load " + url)); };
     document.head.appendChild(el);
@@ -108,7 +108,8 @@ function parseResult(v) {
           if (type === "application/pdf" || /\.pdf$/.test(name)) {
             const lib = await loadScript(P.prop(s, "pdfUrl"), "pdfjsLib");
             try { lib.GlobalWorkerOptions.workerSrc = P.prop(s, "pdfWorkerUrl"); } catch (e) { }
-            const doc = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+            // isEvalSupported: false closes the font path behind CVE-2024-4367 in pdf.js 3.x.
+            const doc = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
             const pages = Math.min(doc.numPages, Math.max(1, P.num(s, "maxPages") || 10));
             for (let i = 1; i <= pages; i++) { const pg = await doc.getPage(i); const tc = await pg.getTextContent(); text += tc.items.map(x => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n\n"; }
             if (!text.trim()) throw new Error(P.txt(s, "textScanned"));
@@ -116,7 +117,12 @@ function parseResult(v) {
             if (!P.bool(s, "allowOcr")) throw new Error(P.txt(s, "textNoOcr"));
             const T = await loadScript(P.prop(s, "ocrUrl"), "Tesseract");
             st.phase = "ocr"; nx.redraw(c);
-            const r = await T.recognize(file, P.prop(s, "ocrLang") || "eng");
+            // Name every host Tesseract uses: by default it would fetch its worker and engine from jsDelivr.
+            const ocrOpts = {};
+            if (P.prop(s, "ocrWorkerUrl")) ocrOpts.workerPath = P.prop(s, "ocrWorkerUrl");
+            if (P.prop(s, "ocrCoreUrl")) ocrOpts.corePath = P.prop(s, "ocrCoreUrl");
+            if (P.prop(s, "ocrLangUrl")) ocrOpts.langPath = P.prop(s, "ocrLangUrl");
+            const r = await T.recognize(file, P.prop(s, "ocrLang") || "eng", ocrOpts);
             text = (r && r.data && r.data.text) || "";
           } else {
             text = await file.text();
@@ -140,6 +146,8 @@ function parseResult(v) {
         const max = Math.max(500, P.num(s, "maxChars") || 20000);
         const text = st.text.length > max ? st.text.slice(0, max) : st.text;
         if (!text.trim()) return;
+        // Only from the ready state: a double click would send the text for extraction twice.
+        if (st.phase !== "ready") return;
         st.phase = "sending"; st.msg = null; st.used = {}; st.result = null; nx.redraw(c);
         // Clear the old result first so we can tell the new one arrived.
         st.prev = row[rf] == null ? "" : String(row[rf]);

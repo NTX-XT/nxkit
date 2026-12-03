@@ -102,12 +102,44 @@ function runNamedSeq(nameOrId, inputs) {
 
 // ---------- dates (local calendar days, no time zone surprises) ----------
 // Accepts "2026-11-15", "2026-11-15T10:00:00Z", a Date or a number.
+// A date-only value ("2026-11-15", how Tables sends a Date column) is that calendar day.
+// Anything with a time is an instant, so it lands on the viewer's local day: a record
+// made at 9 am on 1 Dec in Melbourne is 2026-11-30T22:00Z, and must count as 1 Dec.
 function toDay(v) {
   if (v == null || v === "") return null;
-  if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+  if (v instanceof Date) return isNaN(v) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  const s = String(v).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
-  const d = new Date(v); return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  // "+0000" offsets (no colon) aren't parsed by every browser.
+  const d = new Date(typeof v === "number" ? v : s.replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
+  return isNaN(d) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+// Subresource integrity for the default library URLs (hashes of the exact npm files unpkg
+// serves). A tampered or swapped file is refused by the browser. A builder who points a
+// component at their own copy gets no hash, so their file loads as they set it.
+const SRI = {
+  "https://unpkg.com/maplibre-gl@4.3.2/dist/maplibre-gl.js": "sha384-tadmmhpxUhgmddNivAQUc2SdFDDOC4r7Ic5ULA6gpBezkqTK7abjgq3D/lHO+qfm",
+  "https://unpkg.com/maplibre-gl@4.3.2/dist/maplibre-gl.css": "sha384-m6tadjb5ohv1Fw3GJynIWn5c1scKfW7kxSXuDrhlq1gdXPn7I7UL0sSKDfCUErOb",
+  "https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js": "sha384-BzBxP10ZE72aitqj5UMmUsbKFliP/DZqA8Wq+BNNhlIJDGoEd1tpkMYXOg9+n6sB",
+  "https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js": "sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e",
+  "https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js": "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F"
+};
+// Put the hash (and the CORS mode SRI needs) on a <script> or <link> element.
+function withSri(el, url) {
+  const h = SRI[String(url || "").trim()];
+  if (h) { el.integrity = h; el.crossOrigin = "anonymous"; }
+  return el;
+}
+// A URL from record data or a property, made safe to navigate to: http(s), mailto and tel,
+// or a relative link. Anything else (javascript:, data:, vbscript:...) gives null.
+function safeUrl(u) {
+  const s = String(u == null ? "" : u).trim();
+  if (!s) return null;
+  try {
+    const p = new URL(s, location.href);
+    return /^(https?:|mailto:|tel:)$/.test(p.protocol) ? p.href : null;
+  } catch (e) { return null; }
 }
 // "As of" day: a fixed date from a property (handy for demo data), else today.
 function asOf(v) { return toDay(v) || toDay(new Date()); }
@@ -241,4 +273,4 @@ function fileAdd(f, row, field, file, opts) {
   });
 }
 
-skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, asOf, addDays, dayDiff, rows, fileApi, isFileField, fileIds, fileList, fileListOrLoad, fileGet, fileCheck, fileAdd };
+skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, safeUrl, withSri, asOf, addDays, dayDiff, rows, fileApi, isFileField, fileIds, fileList, fileListOrLoad, fileGet, fileCheck, fileAdd };

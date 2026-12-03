@@ -1691,6 +1691,9 @@ NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or 
 | pdf.js script URL | `pdfUrl` | string | `https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js` |  |
 | pdf.js worker URL | `pdfWorkerUrl` | string | `https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js` |  |
 | Tesseract.js script URL | `ocrUrl` | string | `https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js` |  |
+| Tesseract.js worker URL | `ocrWorkerUrl` | string | `https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js` |  |
+| Tesseract.js engine folder URL | `ocrCoreUrl` | string | `https://unpkg.com/tesseract.js-core@5.1.1` |  |
+| Tesseract.js language data URL | `ocrLangUrl` | string | `https://tessdata.projectnaptha.com/4.0.0` |  |
 
 ### Text
 
@@ -1785,7 +1788,7 @@ NX Kit: share access, attribute schema. A Share button for a dashboard or page. 
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
 | Level {n}: name shown (rows 1 to 4) | `level{n}Label` | string |  |  |
-| Level {n}: group id or name sent to the workflow (rows 1 to 4) | `level{n}Value` | string |  |  |
+| Level {n}: value sent to the workflow (the workflow must map it to a group from its own list; see the connector README) (rows 1 to 4) | `level{n}Value` | string |  |  |
 
 ### Display
 

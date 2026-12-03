@@ -89,7 +89,11 @@ function completeTask(page, taskId, assignmentId, outcome) {
 }
 function dueLabel(s, d) {
   if (!d) return { text: "", cls: "" };
-  const due = new Date(d); if (isNaN(due)) return { text: "", cls: "" };
+  // A date-only due date ("2026-12-03") is that calendar day; new Date() would read it as
+  // UTC midnight and show "Overdue by 1 day" all day in the Americas. A date-time is an
+  // instant, so it takes the viewer's local day.
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d).trim());
+  const due = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(d); if (isNaN(due)) return { text: "", cls: "" };
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const dueDay = new Date(due); dueDay.setHours(0, 0, 0, 0);
   const days = Math.round((dueDay - start) / 86400000);
@@ -118,8 +122,12 @@ const arr = v => (v && v.data) || (Array.isArray(v) ? v : []);
         const f = findModel(s.model); if (!f) { redraw(c); return Promise.resolve(); }
         // Reload the record model as well, so tasks for brand-new records find their record.
         const rf = prop(s, "recordModel") ? findModel(prop(s, "recordModel")) : null;
-        const jobs = [f.model.updateData()];
-        if (rf && rf.model !== f.model) jobs.push(rf.model.updateData());
+        // Never reload a model with unsaved changes: a requery throws away what someone is
+        // typing in a form bound to the record model.
+        const dirty = m => { try { return !!m.hasChanged; } catch (e) { return false; } };
+        const jobs = [];
+        if (!dirty(f.model)) jobs.push(f.model.updateData());
+        if (rf && rf.model !== f.model && !dirty(rf.model)) jobs.push(rf.model.updateData());
         return Promise.all(jobs).then(() => redraw(c)).catch(() => redraw(c));
       };
       const secs = num(s, "pollSeconds");
@@ -195,7 +203,8 @@ const arr = v => (v && v.data) || (Array.isArray(v) ? v : []);
         const busy = st.busy === t.id;
 
         const doComplete = outcome => {
-          if (!outcome || busy) return;
+          // Read st.busy, not the render-time copy: two clicks in one frame would otherwise both pass.
+          if (!outcome || st.busy) return;
           st.busy = t.id; st.err = null; st.msg = txt(s, "textCompleting", { name: t.name || "" }); redraw(c);
           completeTask(f.page, t.id, a.id, outcome).then(() => {
             st.busy = null; st.open = null;

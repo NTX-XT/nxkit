@@ -68,7 +68,8 @@ const inList = (v, list) => list.map(x => x.toLowerCase()).indexOf(String(v || "
 
       const lf = P.prop(s, "linkField");
       const status = row[sf] == null || row[sf] === "" ? P.txt(s, "textNotStarted") : String(row[sf]);
-      const link = lf ? row[lf] : null;
+      // Only http(s) links are used: anyone who can edit the field must not be able to plant javascript:.
+      const link = lf ? nx.safeUrl(row[lf]) : null;
       const signed = inList(row[sf], P.list(s, "signedValues"));
       const declined = inList(row[sf], P.list(s, "declinedValues"));
       const ready = P.list(s, "readyValues");
@@ -95,12 +96,15 @@ const inList = (v, list) => list.map(x => x.toLowerCase()).indexOf(String(v || "
         st.msg = null; st.err = false; st.blocked = null;
         const w = Math.round(P.num(s, "popupWidth") || 960), ht = Math.round(P.num(s, "popupHeight") || 760);
         let win = null;
-        try { win = window.open(link, "nxkit-esign", "popup=yes,width=" + w + ",height=" + ht); } catch (e) { win = null; }
+        // Open blank first so a blocked popup can still be detected, cut the opener link, then load the signing page.
+        try { win = window.open("", "nxkit-esign", "popup=yes,width=" + w + ",height=" + ht); if (win) { try { win.opener = null; } catch (e) { } win.location.href = link; } } catch (e) { win = null; }
         if (!win) st.blocked = link;
         poll("waitsign");
         nx.redraw(c);
       };
       const prepare = () => {
+        // One envelope per click: a second click while preparing would start the workflow again.
+        if (st.phase === "waitlink") return;
         st.msg = null; st.err = false;
         const type = P.prop(s, "prepareType"), target = merge(P.prop(s, "prepareTarget"), row);
         let p;

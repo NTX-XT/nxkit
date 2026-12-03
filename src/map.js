@@ -38,6 +38,7 @@ function loadOnce(url, kind) {
   if (loads[url]) return loads[url];
   loads[url] = new Promise((res, rej) => {
     const el = document.createElement(kind === "css" ? "link" : "script");
+    nx.withSri(el, url); // integrity before src/href, or the browser fetches without it
     if (kind === "css") { el.rel = "stylesheet"; el.href = url; } else { el.src = url; el.async = true; }
     el.onload = () => res(); el.onerror = () => { delete loads[url]; rej(new Error("Couldn't load " + url)); };
     document.head.appendChild(el);

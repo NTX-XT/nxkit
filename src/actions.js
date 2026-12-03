@@ -27,6 +27,17 @@ function merge(text, row) {
     return v == null ? "" : String(v);
   });
 }
+// The same for a link: a value is URL-encoded unless it starts the link (so a {Website}
+// field can hold a whole URL), then only http(s), mailto, tel or relative links pass.
+function mergeUrl(text, row) {
+  const t = String(text || "");
+  const u = t.replace(/\{\{?([A-Za-z0-9_.]+)\}?\}/g, (m, k, at) => {
+    const v = row ? row[k] : undefined;
+    const sv = v == null ? "" : String(v);
+    return at === 0 ? sv : encodeURIComponent(sv);
+  });
+  return nx.safeUrl(u);
+}
 // "name={field}, other=text" -> { name: "...", other: "text" }
 function parseVars(text, row) {
   const out = {};
@@ -128,7 +139,9 @@ function saved(r) {
             p = nx.runNamedSeq(target, parseVars(a.vars, row)).then(r => { if (r && r.status === "error") throw new Error(r.message || "error"); return r; });
           } else if (a.type === "link" || a.type === "linknew") {
             if (!target) throw new Error("no link");
-            if (a.type === "linknew") window.open(target, "_blank", "noopener"); else window.location.href = target;
+            const url = mergeUrl(a.target, row);
+            if (!url) throw new Error("link not allowed (only http, https, mailto and tel)");
+            if (a.type === "linknew") window.open(url, "_blank", "noopener"); else window.location.href = url;
             p = Promise.resolve();
           } else if (a.type === "save") {
             if (!rec) throw new Error("no record model");

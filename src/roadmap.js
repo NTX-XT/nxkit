@@ -231,7 +231,7 @@ function history(s, h, items) {
         return {
           key: String(r._id || r.id || i), d, end: f.end ? toTime(r[f.end]) : null, status,
           title: str(r, tf), detail: str(r, f.detail), owner: str(r, f.owner), lane: str(r, f.lane), col: str(r, f.col),
-          img: str(r, f.img), link: str(r, f.link),
+          img: str(r, f.img), link: nx.safeUrl(str(r, f.link)) || "", // http(s) only: a javascript: value in data must not become a link
           colour: VALID.includes(ck) ? ck : P.prop(s, "defaultColour"),
           icon: icons[status.toLowerCase()] != null ? icons[status.toLowerCase()] : (P.prop(s, "defaultIcon") || "")
         };

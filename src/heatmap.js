@@ -167,7 +167,8 @@ function segGeo(ax, ay, so, bx, by, eo) {
   return { x1, y1, x2: x1 + ux * le, y2: y1 + uy * le };
 }
 const esc = x => String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const csvCell = x => { const v = String(x == null ? "" : x); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+// Text a spreadsheet would run as a formula (=, +, -, @) gets a leading apostrophe, as in the heat table.
+const csvCell = x => { let v = String(x == null ? "" : x); if (typeof x === "string" && /^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 function download(name, blob) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click();
