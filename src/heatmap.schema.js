@@ -16,7 +16,9 @@
 // export, and a compact mode for dashboard tiles.
 // Movement: the first pair of fields (the first view, for example Inherent) is where a row starts,
 // drawn as a hollow marker; the second pair (the second view, for example Residual) is where it ends,
-// a filled marker joined to the first by an arrow. A row whose two positions are the same shows one
+// a filled marker joined to the first by an arrow (movementMode rows; the arrows are faint until a marker is hovered,
+// focused or selected), or, with movementMode flows, one arrow per pair of cells with a count and a bubble per cell.
+// A row whose two positions are the same shows one
 // filled marker. With movement on, the view toggle is hidden.
 // Every word shown is a property. Placeholders are listed on each text property.
 
@@ -72,6 +74,9 @@ let schema = {
       { value: "score", label: "Score: classic risk matrix, showing each cell's score" },
       { value: "plot", label: "Plot: gradient with a numbered marker per row" }] },
     showMovement: { type: "boolean", category: DISPLAY, label: "Plot: show movement from the first pair of fields (hollow) to the second (filled) with an arrow, when both are set", default: true },
+    movementMode: { type: "picklist", category: DISPLAY, label: "Plot movement drawn as", default: "rows", options: [
+      { value: "rows", label: "Rows: an arrow for each row that moved (the arrows fade until a marker is hovered, focused or selected)" },
+      { value: "flows", label: "Flows: one arrow for each pair of cells, thicker with more rows and labelled with the count" }] },
     valueMode: { type: "picklist", category: DISPLAY, label: "Count and score styles: value shown (the count)", default: "count", options: [
       { value: "count", label: "Count" }, { value: "percent", label: "Percent of rows shown" }, { value: "none", label: "None" }] },
     scaleByCount: { type: "boolean", category: DISPLAY, label: "Count style: draw a circle in each cell sized by its count", default: false },

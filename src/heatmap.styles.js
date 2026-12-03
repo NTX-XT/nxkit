@@ -117,6 +117,7 @@ let styles = {
       "nx-hm-arrowhalo": { stroke: "#FFFFFF", strokeOpacity: 0.65, strokeWidth: 3.8 },
       "nx-hm-ahead": { fill: "#1A1A1A", stroke: "#FFFFFF", strokeWidth: 0.6 },
       "nx-hm-mk": { cursor: "pointer" },
+      "nx-hm-hit": { stroke: "rgba(0,0,0,0)", strokeWidth: 12, pointerEvents: "stroke", strokeLinecap: "round" },
       "nx-hm-mkfill": { fill: "#1A1A1A", stroke: "#FFFFFF", strokeWidth: 1.5 },
       "nx-hm-mkhollow": { fill: "#FFFFFF", fillOpacity: 0.78, stroke: "#1A1A1A", strokeWidth: 2 },
       "nx-hm-mkt": { fill: "#FFFFFF", fontFamily: s.fontFamily, fontWeight: s.bold, textAnchor: "middle", pointerEvents: "none" },

@@ -120,6 +120,42 @@ function pack(c, w, h, rMax, rMin) {
   }
   return { r, pts };
 }
+// Fixed slot layout for movement: one radius for the whole plot and a grid of slots in every cell, ordered
+// from the centre out. A moved row's hollow and filled markers take the same slot in both cells when one
+// is free in both, so arrows run parallel and short. Returns false when the busiest cell does not fit
+// (the caller then packs each cell on its own). Sets sx, sy (relative to the cell) and r.
+function slotLayout(items, w, h, rMax, rMin) {
+  const cnt = {}; let m = 0;
+  items.forEach(it => { const k = it.l + "," + it.i; cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > m) m = cnt[k]; });
+  const pad = 3, aw = w - 2 * pad, ah = h - 2 * pad;
+  let r = rMax, cm = 1, rm = 1, ok = false;
+  for (; r >= rMin; r--) { const px = 2 * r + 2; cm = Math.max(1, Math.floor(aw / px)); rm = Math.max(1, Math.floor(ah / px)); if (cm * rm >= m) { ok = true; break; } }
+  if (!ok) return false;
+  const px = Math.min(2 * r + 3, aw / cm), py = Math.min(2 * r + 3, ah / rm), slots = [];
+  for (let a = 0; a < rm; a++) for (let b = 0; b < cm; b++) slots.push({ x: w / 2 + (b - (cm - 1) / 2) * px, y: h / 2 + (a - (rm - 1) / 2) * py });
+  const dist = q => Math.hypot(q.x - w / 2, q.y - h / 2);
+  slots.sort((p, q) => (dist(p) - dist(q)) || (p.y - q.y) || (p.x - q.x));
+  const used = {}, key = it => it.l + "," + it.i;
+  const free = (it, s) => !(used[key(it)] && used[key(it)][s]);
+  const place = (it, s) => { it.sx = slots[s].x; it.sy = slots[s].y; it.r = r; (used[key(it)] = used[key(it)] || {})[s] = true; };
+  const firstFree = it => { for (let s = 0; s < slots.length; s++) if (free(it, s)) return s; return 0; };
+  const byRow = {};
+  items.forEach(it => { if (it.move) (byRow[it.k] = byRow[it.k] || []).push(it); });
+  Object.keys(byRow).forEach(kk => {
+    const pr = byRow[kk]; let s = -1;
+    for (let q = 0; q < slots.length && s < 0; q++) if (pr.every(it => free(it, q))) s = q;
+    if (s >= 0) pr.forEach(it => place(it, s)); else pr.forEach(it => place(it, firstFree(it)));
+  });
+  items.forEach(it => { if (it.sx == null) place(it, firstFree(it)); });
+  return true;
+}
+// An arrow from (ax, ay) to (bx, by), starting so off from the first centre and stopping eo short of the
+// second (so the head sits on the edge of its target); never shorter than a 3px stub.
+function segGeo(ax, ay, so, bx, by, eo) {
+  const dx = bx - ax, dy = by - ay, len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
+  const x1 = ax + ux * so, y1 = ay + uy * so, le = Math.max(3, len - so - eo);
+  return { x1, y1, x2: x1 + ux * le, y2: y1 + uy * le };
+}
 const esc = x => String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const csvCell = x => { const v = String(x == null ? "" : x); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 function download(name, blob) {
@@ -260,6 +296,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       const yTitle = swap ? axisI : axisL, xTitle = swap ? axisL : axisI;
       const cw = Math.max(32, Math.round(P.num(s, "cellSize")) || 60, xNames.length ? 76 : 0);
       const rh = plot ? cw : Math.round(cw * 0.8);
+      const scoreFs = Math.max(11, Math.min(20, Math.round(Math.min(cw, rh) * 0.42))), dotBadge = compact && cw < 44;
       const G = plot ? 0 : (compact ? 2 : 3);
       const W = n * cw + (n - 1) * G, H = n * rh + (n - 1) * G;
       const yLevelOfRow = r => top ? r : n - r + 1;            // visual row (1 = top) -> level on the side axis
@@ -287,18 +324,50 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       ] : [];
 
       // ---- the data for the style ----
-      let calc = null, pl = null;
+      const flowsMode = movement && P.prop(s, "movementMode") === "flows";
+      let calc = null, pl = null, aGeo = [], fl = null;
       if (plot) {
         pl = markers(data, n, pairF, movement ? "move" : st.view, inGroup);
-        const byCell = {};
-        pl.items.forEach(it => { const kk = it.l + "," + it.i; (byCell[kk] = byCell[kk] || []).push(it); });
-        const rMax = Math.max(7, Math.min(12, Math.round(Math.min(cw, rh) * 0.18)));
-        Object.keys(byCell).forEach(kk => {
-          const list = byCell[kk], l = list[0].l, i = list[0].i;
-          const pk = pack(list.length, cw, rh, rMax, 6);
-          list.forEach((it, k) => { it.r = pk.r; it.cx = x0(xOf(l, i)) + pk.pts[k].x; it.cy = y0(rowOfYLevel(yOf(l, i))) + pk.pts[k].y; });
-        });
         pl.items.forEach(it => { const raw = labelField ? it.row[labelField] : null; it.label = shortId(raw, it.k); it.key = raw == null || String(raw).trim() === "" ? null : String(raw); it.id = it.kind + it.k; });
+        const rMax = Math.max(7, Math.min(12, Math.round(Math.min(cw, rh) * 0.18)));
+        const cellXY = (l, i) => ({ x: x0(xOf(l, i)), y: y0(rowOfYLevel(yOf(l, i))) });
+        if (flowsMode) {
+          // one hollow bubble per cell rows leave, one filled bubble per cell rows end in, one arrow per distinct pair of cells
+          const info = {};
+          pl.items.forEach(it => { const kk = it.l + "," + it.i, c0 = info[kk] || (info[kk] = { l: it.l, i: it.i, from: 0, to: 0 }); if (it.kind === "hollow") c0.from++; else c0.to++; });
+          const rad = k => Math.min(Math.min(cw, rh) * 0.3, 8 + 2.2 * Math.sqrt(k)), bubbles = [], bAt = {};
+          Object.keys(info).forEach(kk => {
+            const c0 = info[kk], o = cellXY(c0.l, c0.i), both = c0.from && c0.to, dx = both ? cw * 0.2 : 0, dy = both ? rh * 0.2 : 0;
+            [["hollow", c0.from, -1], ["fill", c0.to, 1]].forEach(q => {
+              if (!q[1]) return;
+              const bb = { kind: q[0], l: c0.l, i: c0.i, count: q[1], cx: o.x + cw / 2 + q[2] * dx, cy: o.y + rh / 2 + q[2] * dy, r: rad(q[1]), pair: q[0] === "hollow" ? 0 : 1, id: (q[0] === "hollow" ? "bh" : "bf") + kk, label: String(q[1]) };
+              bubbles.push(bb); bAt[q[0] + kk] = bb;
+            });
+          });
+          const fm = {};
+          pl.arrows.forEach(ar => { const key = ar.from.l + "," + ar.from.i + ">" + ar.to.l + "," + ar.to.i; (fm[key] || (fm[key] = { key, from: { l: ar.from.l, i: ar.from.i }, to: { l: ar.to.l, i: ar.to.i }, rows: [] })).rows.push(ar.from.row); });
+          const flows = Object.keys(fm).map(key => fm[key]);
+          const maxF = Math.max(1, ...flows.map(f0 => f0.rows.length));
+          flows.forEach(f0 => {
+            f0.count = f0.rows.length; f0.id = "f" + f0.key;
+            const a0 = bAt["hollow" + f0.from.l + "," + f0.from.i], b0 = bAt["fill" + f0.to.l + "," + f0.to.i];
+            Object.assign(f0, segGeo(a0.cx, a0.cy, a0.r + 1.5, b0.cx, b0.cy, b0.r + 3), { w: 1.5 + 3.5 * f0.count / maxF });
+            f0.mx = (f0.x1 + f0.x2) / 2; f0.my = (f0.y1 + f0.y2) / 2;
+          });
+          fl = { bubbles, flows };
+        } else {
+          const slotted = movement && slotLayout(pl.items, cw, rh, rMax, 6);
+          if (slotted) pl.items.forEach(it => { const o = cellXY(it.l, it.i); it.cx = o.x + it.sx; it.cy = o.y + it.sy; });
+          else {
+            const byCell = {};
+            pl.items.forEach(it => { const kk = it.l + "," + it.i; (byCell[kk] = byCell[kk] || []).push(it); });
+            Object.keys(byCell).forEach(kk => {
+              const list = byCell[kk], o = cellXY(list[0].l, list[0].i), pk = pack(list.length, cw, rh, rMax, 6);
+              list.forEach((it, k) => { it.r = pk.r; it.cx = o.x + pk.pts[k].x; it.cy = o.y + pk.pts[k].y; });
+            });
+          }
+          aGeo = pl.arrows.map(ar => Object.assign({ k: ar.from.k }, segGeo(ar.from.cx, ar.from.cy, ar.from.r + 1.5, ar.to.cx, ar.to.cy, ar.to.r + 2.5)));
+        }
       } else calc = compute(shown, cfg);
       const total = plot ? 0 : calc.cells.reduce((a, row) => a + row.reduce((b, x) => b + x.length, 0), 0);
       const unscoredN = plot ? pl.unscored : calc.unscored;
@@ -306,6 +375,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       const valText = k => !k || valueMode === "none" ? "" : valueMode === "percent" ? pct(k) : String(k);
       const maxCount = plot ? 0 : Math.max(1, ...calc.cells.map(row => Math.max(0, ...row.map(x => x.length))));
 
+      const moveText = (a0, b0) => P.txt(s, "textTipMove", { from: P.txt(s, "textView1"), to: P.txt(s, "textView2"), fromScore: a0.l * a0.i, toScore: b0.l * b0.i });
       const titleOf = (r, k) => {
         const tv = titleField ? r[titleField] : null;
         if (tv != null && tv !== "") return String(tv);
@@ -342,8 +412,9 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
             inner.push(h("span", { key: "tint", class: "nx-hm-tintbg nx-hm-bg-" + role, "aria-hidden": "true" }, []));
             if (count) { const d = Math.round(Math.max(20, Math.min(cw, rh) - 6) * Math.sqrt(count / maxCount)); inner.push(h("span", { key: "dot", class: "nx-hm-dot nx-hm-c-" + role, styles: { width: Math.max(20, d) + "px", height: Math.max(20, d) + "px" } }, [valText(count)])); }
           } else if (style === "score") {
-            inner.push(h("span", { key: "sc", class: "nx-hm-score" }, [String(score)]));
-            if (count && valueMode !== "none") inner.push(h("span", { key: "cb", class: "nx-hm-countbadge", "aria-hidden": "true" }, [valText(count)]));
+            inner.push(h("span", { key: "sc", class: "nx-hm-score", styles: compact ? { fontSize: scoreFs + "px" } : {} }, [String(score)]));
+            // compact: smaller number; on narrow cells the badge shrinks to a dot (the count is in the tooltip and the accessible name)
+            if (count && valueMode !== "none") inner.push(h("span", { key: "cb", class: "nx-hm-countbadge", "aria-hidden": "true", styles: !compact ? {} : dotBadge ? { minWidth: "6px", width: "6px", height: "6px", padding: "0", top: "2px", right: "2px" } : { minWidth: "13px", height: "13px", padding: "0 3px", fontSize: "9px", top: "1px", right: "1px" } }, [dotBadge ? "" : valText(count)]));
           } else inner.push(valText(count));
           const btn = {
             key: "b", type: "button", class: "nx-hm-cell " + (scaled ? "" : "nx-hm-c-" + role) + (count || style === "score" || scaled ? "" : " nx-hm-zero") + (sel ? " nx-hm-sel" : ""),
@@ -370,7 +441,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
         const sigma = Math.round(Math.min(cw, rh) * 0.3), ext = sigma * 3;
         const layers = [];
         const defs = [h("filter", { key: "flt", id: fid, filterUnits: "userSpaceOnUse", x: String(-ext), y: String(-ext), width: String(W + 2 * ext), height: String(H + 2 * ext), "color-interpolation-filters": "sRGB" }, [h("feGaussianBlur", { key: "b", stdDeviation: String(sigma) }, [])])];
-        if (pl.arrows.length) defs.push(h("marker", { key: "mk", id: aid, markerWidth: "8", markerHeight: "8", refX: "7", refY: "4", orient: "auto", markerUnits: "userSpaceOnUse" }, [h("path", { key: "p", d: "M0 0L8 4L0 8z", class: "nx-hm-ahead" }, [])]));
+        if (aGeo.length || (fl && fl.flows.length)) defs.push(h("marker", { key: "mk", id: aid, markerWidth: "8", markerHeight: "8", refX: "7", refY: "4", orient: "auto", markerUnits: "userSpaceOnUse" }, [h("path", { key: "p", d: "M0 0L8 4L0 8z", class: "nx-hm-ahead" }, [])]));
         layers.push(h("defs", { key: "defs" }, defs));
         const rects = [];
         for (let row = 1; row <= n; row++) for (let col = 1; col <= n; col++) {
@@ -387,51 +458,92 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
         layers.push(h("g", { key: "grl", "aria-hidden": "true" }, lines));
         const segs = appSegs();
         if (segs.length) layers.push(h("g", { key: "appg", "aria-hidden": "true" }, appNodes(segs)));
-        if (pl.arrows.length) layers.push(h("g", { key: "arrows", "aria-hidden": "true" }, pl.arrows.reduce((acc, ar, k) => {
-          const dx = ar.to.cx - ar.from.cx, dy = ar.to.cy - ar.from.cy, len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
-          const sOff = ar.from.r + 1.5, eOff = ar.to.r + 2.5;
-          const x1 = ar.from.cx + ux * sOff, y1 = ar.from.cy + uy * sOff;
-          const lenE = Math.max(3, len - sOff - eOff); // never shorter than a stub, even for neighbouring markers
-          const x2 = x1 + ux * lenE, y2 = y1 + uy * lenE;
-          const at = { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1) };
-          acc.push(h("line", Object.assign({ key: "ah" + k, class: "nx-hm-arrowhalo" }, at), []));
-          acc.push(h("line", Object.assign({ key: "a" + k, class: "nx-hm-arrow", "marker-end": "url(#" + aid + ")", "data-nx-arrow": "1" }, at), []));
-          return acc;
-        }, [])));
-        const markerNode = it => {
-          const score = it.l * it.i, band = bandOf(score, cfg), isSel = !!st.sel && (it.key != null ? st.sel.key === it.key : (st.sel.l === it.l && st.sel.i === it.i && st.sel.pair === it.pair));
-          const active = st.tip === it.id, fs = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6)));
-          const ttl = titleOf(it.row, it.k);
-          const mv = it.move ? P.txt(s, "textTipMove", { from: P.txt(s, "textView1"), to: P.txt(s, "textView2"), fromScore: it.move.a.l * it.move.a.i, toScore: it.move.b.l * it.move.b.i }) : "";
-          const lab = P.txt(s, "textMarkerLabel", Object.assign(vars(it.l, it.i, 1, bandName(band)), { title: ttl, label: it.label })) + (mv ? ", " + mv : "");
-          const g = {
-            key: it.id, class: "nx-hm-mk", role: "button", tabindex: it.primary ? "0" : "-1", "aria-label": lab, "aria-pressed": isSel ? "true" : "false", "data-nx-marker": it.kind,
-            onclick: () => chooseMarker(it),
-            onkeydown: e => { if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); chooseMarker(it); } },
-            onmouseenter: () => showTip(it.id), onmouseleave: () => hideTip(it.id), onfocus: () => showTip(it.id), onblur: () => hideTip(it.id)
+        const f2 = v => v.toFixed(1);
+        const rowSel = it => !!st.sel && !st.sel.flow && (it.key != null ? st.sel.key === it.key : (st.sel.l === it.l && st.sel.i === it.i && st.sel.pair === it.pair));
+        // the row (or flow) in focus: hovered, focused or selected. Everything else is dimmed.
+        let actK = null, actF = null;
+        if (flowsMode) { const tf = fl.flows.find(f0 => f0.id === st.tip); actF = tf ? tf.key : (st.sel && st.sel.flow) || null; }
+        else if (movement) { const ti = pl.items.find(it => it.id === st.tip) || pl.items.find(rowSel); actK = ti ? ti.k : null; }
+        const actFlow = actF ? fl.flows.find(f0 => f0.key === actF) : null;
+        if (!flowsMode && aGeo.length) layers.push(h("g", { key: "arrows", "aria-hidden": "true" }, aGeo.map((a0, k) => h("g", { key: "ag" + k, opacity: String(actK == null ? 0.35 : a0.k === actK ? 1 : 0.1) }, [
+          h("line", { key: "h", x1: f2(a0.x1), y1: f2(a0.y1), x2: f2(a0.x2), y2: f2(a0.y2), class: "nx-hm-arrowhalo" }, []),
+          h("line", { key: "a", x1: f2(a0.x1), y1: f2(a0.y1), x2: f2(a0.x2), y2: f2(a0.y2), class: "nx-hm-arrow", "marker-end": "url(#" + aid + ")", "data-nx-arrow": "1" }, [])
+        ]))));
+        let tipSpec = null;
+        if (flowsMode) {
+          layers.push(h("g", { key: "flows" }, fl.flows.map(f0 => {
+            const isSel = !!st.sel && st.sel.flow === f0.key, lab = P.txt(s, "textTipCount", { count: f0.count, noun: noun(f0.count) }) + ", " + moveText(f0.from, f0.to);
+            const at = { x1: f2(f0.x1), y1: f2(f0.y1), x2: f2(f0.x2), y2: f2(f0.y2) };
+            return h("g", {
+              key: f0.id, class: "nx-hm-mk", role: "button", tabindex: "0", "aria-label": lab, "aria-pressed": isSel ? "true" : "false", "data-nx-flow": String(f0.count),
+              opacity: String(actF == null || f0.key === actF ? 1 : 0.15),
+              onclick: () => selectFlow(f0), onkeydown: e => { if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); selectFlow(f0); } },
+              onmouseenter: () => showTip(f0.id), onmouseleave: () => hideTip(f0.id), onfocus: () => showTip(f0.id), onblur: () => hideTip(f0.id)
+            }, [
+              h("line", Object.assign({ key: "hit", class: "nx-hm-hit" }, at), []),
+              h("g", { key: "ln", opacity: actF == null ? "0.5" : "1" }, [
+                h("line", Object.assign({ key: "h", class: "nx-hm-arrowhalo", style: "stroke-width:" + (f0.w + 2.4).toFixed(1) }, at), []),
+                h("line", Object.assign({ key: "a", class: "nx-hm-arrow", style: "stroke-width:" + f0.w.toFixed(1), "marker-end": "url(#" + aid + ")", "data-nx-arrow": "1" }, at), [])
+              ]),
+              h("circle", { key: "lc", cx: f2(f0.mx), cy: f2(f0.my), r: "7.5", class: "nx-hm-mkhollow" }, []),
+              h("text", { key: "lt", x: f2(f0.mx), y: f2(f0.my), dy: "0.35em", "font-size": "10", class: "nx-hm-mktd" }, [String(f0.count)])
+            ]);
+          })));
+          layers.push(h("g", { key: "bubbles" }, fl.bubbles.map(bb => {
+            const isSel = !!st.sel && !st.sel.flow && st.sel.key == null && st.sel.pair === bb.pair && st.sel.l === bb.l && st.sel.i === bb.i;
+            const dim = actFlow && !((bb.kind === "hollow" && bb.l === actFlow.from.l && bb.i === actFlow.from.i) || (bb.kind === "fill" && bb.l === actFlow.to.l && bb.i === actFlow.to.i));
+            const band = bandOf(bb.l * bb.i, cfg), cx = f2(bb.cx), cy = f2(bb.cy), hol = bb.kind === "hollow";
+            return h("g", {
+              key: bb.id, class: "nx-hm-mk", role: "button", tabindex: "0", "aria-pressed": isSel ? "true" : "false", "data-nx-bubble": bb.kind, opacity: dim ? "0.3" : "1",
+              "aria-label": P.txt(s, hol ? "textView1" : "textView2") + ": " + P.txt(s, "textCellLabel", vars(bb.l, bb.i, bb.count, bandName(band))),
+              onclick: () => select(bb.l, bb.i, null, bb.pair), onkeydown: e => { if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); select(bb.l, bb.i, null, bb.pair); } },
+              onmouseenter: () => showTip(bb.id), onmouseleave: () => hideTip(bb.id), onfocus: () => showTip(bb.id), onblur: () => hideTip(bb.id)
+            }, [
+              isSel ? h("circle", { key: "r2", cx, cy, r: String(bb.r + 3.5), class: "nx-hm-mkring2" }, []) : null,
+              isSel || st.tip === bb.id ? h("circle", { key: "r1", cx, cy, r: String(bb.r + 3), class: "nx-hm-mkring" }, []) : null,
+              h("circle", { key: "c", cx, cy, r: String(bb.r), class: hol ? "nx-hm-mkhollow" : "nx-hm-mkfill" }, []),
+              h("text", { key: "t", x: cx, y: cy, dy: "0.35em", "font-size": "12", class: hol ? "nx-hm-mktd" : "nx-hm-mkt" }, [bb.label])
+            ]);
+          })));
+          const tb = fl.bubbles.find(bb => bb.id === st.tip), tf = fl.flows.find(f0 => f0.id === st.tip);
+          if (tb) { const sc = tb.l * tb.i; tipSpec = { cx: tb.cx, cy: tb.cy, r: tb.r, lines: [P.txt(s, tb.pair ? "textView2" : "textView1") + ": " + P.txt(s, "textTipScore", { score: sc, rating: bandName(bandOf(sc, cfg)) }), P.txt(s, "textTipCount", { count: tb.count, noun: noun(tb.count) }), P.txt(s, "textTipPosition", vars(tb.l, tb.i, tb.count))] }; }
+          else if (tf) tipSpec = { cx: tf.mx, cy: tf.my, r: 8, lines: [P.txt(s, "textTipCount", { count: tf.count, noun: noun(tf.count) }), moveText(tf.from, tf.to)] };
+        } else {
+          const markerNode = it => {
+            const score = it.l * it.i, band = bandOf(score, cfg), isSel = rowSel(it);
+            const active = st.tip === it.id, fs = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6)));
+            const ttl = titleOf(it.row, it.k);
+            const mv = it.move ? moveText(it.move.a, it.move.b) : "";
+            const lab = P.txt(s, "textMarkerLabel", Object.assign(vars(it.l, it.i, 1, bandName(band)), { title: ttl, label: it.label })) + (mv ? ", " + mv : "");
+            const g = {
+              key: it.id, class: "nx-hm-mk", role: "button", tabindex: it.primary ? "0" : "-1", "aria-label": lab, "aria-pressed": isSel ? "true" : "false", "data-nx-marker": it.kind,
+              opacity: actK != null && it.k !== actK ? "0.28" : "1",
+              onclick: () => chooseMarker(it),
+              onkeydown: e => { if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") { e.preventDefault(); chooseMarker(it); } },
+              onmouseenter: () => showTip(it.id), onmouseleave: () => hideTip(it.id), onfocus: () => showTip(it.id), onblur: () => hideTip(it.id)
+            };
+            if (!it.primary) { g["aria-hidden"] = "true"; delete g.role; delete g["aria-pressed"]; delete g["aria-label"]; }
+            const cx = it.cx.toFixed(1), cy = it.cy.toFixed(1);
+            return h("g", g, [
+              isSel ? h("circle", { key: "r2", cx, cy, r: String(it.r + 3.5), class: "nx-hm-mkring2" }, []) : null,
+              isSel || active ? h("circle", { key: "r1", cx, cy, r: String(it.r + 3), class: "nx-hm-mkring" }, []) : null,
+              h("circle", { key: "c", cx, cy, r: String(it.r), class: it.kind === "hollow" ? "nx-hm-mkhollow" : "nx-hm-mkfill" }, []),
+              h("text", { key: "t", x: cx, y: cy, dy: "0.35em", "font-size": fs.toFixed(1), class: it.kind === "hollow" ? "nx-hm-mktd" : "nx-hm-mkt" }, [it.label])
+            ]);
           };
-          if (!it.primary) { g["aria-hidden"] = "true"; delete g.role; delete g["aria-pressed"]; delete g["aria-label"]; }
-          const cx = it.cx.toFixed(1), cy = it.cy.toFixed(1);
-          return h("g", g, [
-            isSel ? h("circle", { key: "r2", cx, cy, r: String(it.r + 3.5), class: "nx-hm-mkring2" }, []) : null,
-            isSel || active ? h("circle", { key: "r1", cx, cy, r: String(it.r + 3), class: "nx-hm-mkring" }, []) : null,
-            h("circle", { key: "c", cx, cy, r: String(it.r), class: it.kind === "hollow" ? "nx-hm-mkhollow" : "nx-hm-mkfill" }, []),
-            h("text", { key: "t", x: cx, y: cy, dy: "0.35em", "font-size": fs.toFixed(1), class: it.kind === "hollow" ? "nx-hm-mktd" : "nx-hm-mkt" }, [it.label])
-          ]);
-        };
-        // hollow markers first, filled on top, so an arrow's head is never covered by its own start
-        layers.push(h("g", { key: "mks" }, pl.items.filter(it => it.kind === "hollow").map(markerNode).concat(pl.items.filter(it => it.kind !== "hollow").map(markerNode))));
-        const act = pl.items.find(it => it.id === st.tip);
-        if (act) {
-          const score = act.l * act.i, band = bandOf(score, cfg), above = act.cy - act.r > 78;
-          const centre = Math.min(Math.max(act.cx, 78), Math.max(78, W - 78)), dx = act.cx - centre;
-          tipNode = h("div", { key: "ptip", role: "tooltip", class: "nx-hm-tip", styles: { left: centre.toFixed(1) + "px", top: (above ? act.cy - act.r - 9 : act.cy + act.r + 9).toFixed(1) + "px", bottom: "auto", transform: "translate(-50%," + (above ? "-100%" : "0") + ")" } }, [
-            h("span", { key: "ca", class: "nx-hm-caret " + (above ? "nx-hm-caretdn" : "nx-hm-caretup"), styles: { left: "calc(50% + " + dx.toFixed(1) + "px)" }, "aria-hidden": "true" }, []),
-            h("div", { key: "t1", class: "nx-hm-tip1" }, [titleOf(act.row, act.k)]),
-            h("div", { key: "t2" }, [P.txt(s, "textTipScore", { score, rating: bandName(band) })]),
-            h("div", { key: "t3" }, [P.txt(s, "textTipPosition", vars(act.l, act.i, 1))]),
-            act.move ? h("div", { key: "t4" }, [P.txt(s, "textTipMove", { from: P.txt(s, "textView1"), to: P.txt(s, "textView2"), fromScore: act.move.a.l * act.move.a.i, toScore: act.move.b.l * act.move.b.i })]) : null
-          ]);
+          // hollow markers first, filled on top, so an arrow's head is never covered by its own start
+          layers.push(h("g", { key: "mks" }, pl.items.filter(it => it.kind === "hollow").map(markerNode).concat(pl.items.filter(it => it.kind !== "hollow").map(markerNode))));
+          const act = pl.items.find(it => it.id === st.tip);
+          if (act) {
+            const score = act.l * act.i, band = bandOf(score, cfg);
+            tipSpec = { cx: act.cx, cy: act.cy, r: act.r, lines: [titleOf(act.row, act.k), P.txt(s, "textTipScore", { score, rating: bandName(band) }), P.txt(s, "textTipPosition", vars(act.l, act.i, 1))].concat(act.move ? [moveText(act.move.a, act.move.b)] : []) };
+          }
+        }
+        if (tipSpec) {
+          const above = tipSpec.cy - tipSpec.r > 78, centre = Math.min(Math.max(tipSpec.cx, 78), Math.max(78, W - 78)), dx = tipSpec.cx - centre;
+          tipNode = h("div", { key: "ptip", role: "tooltip", class: "nx-hm-tip", styles: { left: centre.toFixed(1) + "px", top: (above ? tipSpec.cy - tipSpec.r - 9 : tipSpec.cy + tipSpec.r + 9).toFixed(1) + "px", bottom: "auto", transform: "translate(-50%," + (above ? "-100%" : "0") + ")" } },
+            [h("span", { key: "ca", class: "nx-hm-caret " + (above ? "nx-hm-caretdn" : "nx-hm-caretup"), styles: { left: "calc(50% + " + dx.toFixed(1) + "px)" }, "aria-hidden": "true" }, [])]
+              .concat(tipSpec.lines.map((tx, k) => h("div", { key: "t" + k, class: k === 0 ? "nx-hm-tip1" : "" }, [tx]))));
         }
         kids.push(h("div", { key: "plot", class: "nx-hm-plot", styles: { gridColumn: "3 / span " + n, gridRow: "1 / span " + n, width: W + "px", height: H + "px" } }, [
           h("svg", { key: "psvg", class: "nx-hm-svg", width: String(W), height: String(H), viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": title || P.txt(s, "textMatrix") }, layers),
@@ -472,11 +584,13 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       if (st.sel) {
         const sl = st.sel.l, si = st.sel.i, score = sl * si, band = bandOf(score, cfg);
         let list;
-        if (plot) list = st.sel.key != null && labelField ? shown.filter(r => String(r[labelField]) === st.sel.key) : pl.items.filter(it => it.l === sl && it.i === si && it.pair === st.sel.pair).map(it => it.row);
+        const selFlow = plot && st.sel.flow && fl ? fl.flows.find(f0 => f0.key === st.sel.flow) : null;
+        if (selFlow) list = selFlow.rows;
+        else if (plot) list = st.sel.key != null && labelField ? shown.filter(r => String(r[labelField]) === st.sel.key) : pl.items.filter(it => it.l === sl && it.i === si && it.pair === st.sel.pair).map(it => it.row);
         else list = calc.cells[sl][si];
         const max = Math.max(1, Math.round(P.num(s, "listMax")) || 25);
         out.push(h("div", { key: "bar", class: "nx-hm-bar", styles: compact ? { marginTop: "8px" } : {} }, [
-          h("span", { key: "t" }, [P.txt(s, target ? "textFiltered" : "textSelected", vars(sl, si, list.length))]),
+          h("span", { key: "t" }, [selFlow ? P.txt(s, "textTipCount", { count: list.length, noun: noun(list.length) }) + ": " + moveText(selFlow.from, selFlow.to) : P.txt(s, target ? "textFiltered" : "textSelected", vars(sl, si, list.length))]),
           h("button", { key: "clear", type: "button", class: "nx-hm-clear", onclick: () => clear(true) }, [P.txt(s, "textClear")])
         ]));
         if (!target) {
@@ -499,11 +613,12 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       // ---- interaction ----
       function showTip(id) { if (st.tip === id) return; st.tip = id; nx.redraw(c); }
       function hideTip(id) { if (st.tip !== id) return; st.tip = null; nx.redraw(c); }
-      function select(l, i, key, pair) {
+      function selectFlow(f0) { select(f0.to.l, f0.to.i, null, 1, f0); }
+      function select(l, i, key, pair, flow) {
         if (st.busy) return;
-        const same = st.sel && (key != null ? st.sel.key === key : (st.sel.key == null && st.sel.l === l && st.sel.i === i && st.sel.pair === pair));
+        const same = st.sel && (flow ? st.sel.flow === flow.key : (!st.sel.flow && (key != null ? st.sel.key === key : (st.sel.key == null && st.sel.l === l && st.sel.i === i && st.sel.pair === pair))));
         if (same) return clear(true);
-        st.sel = { l, i, key, pair }; st.err = null;
+        st.sel = { l, i, key, pair, flow: flow ? flow.key : null, from: flow ? flow.from : null, to: flow ? flow.to : null }; st.err = null;
         filterTarget();
         announce();
         nx.redraw(c);
@@ -539,7 +654,9 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
         const ti = P.prop(s, second ? "targetImpact2Field" : "targetImpactField") || pairF[pair].i;
         const tk = P.prop(s, "targetLabelField") || labelField, tg = P.prop(s, "targetGroupField") || groupField;
         const want = []; // [field, value, quote]
-        if (st.sel) { if (st.sel.key != null && tk) want.push([tk, st.sel.key, true]); else want.push([tl, st.sel.l, false], [ti, st.sel.i, false]); }
+        const tf2 = (pr, isL) => P.prop(s, pr ? (isL ? "targetLikelihood2Field" : "targetImpact2Field") : (isL ? "targetLikelihoodField" : "targetImpactField")) || (isL ? pairF[pr].l : pairF[pr].i);
+        if (st.sel && st.sel.flow) want.push([tf2(0, true), st.sel.from.l, false], [tf2(0, false), st.sel.from.i, false], [tf2(1, true), st.sel.to.l, false], [tf2(1, false), st.sel.to.i, false]);
+        else if (st.sel) { if (st.sel.key != null && tk) want.push([tk, st.sel.key, true]); else want.push([tl, st.sel.l, false], [ti, st.sel.i, false]); }
         if (st.group != null && tg) want.push([tg, st.group, true]);
         const touched = [];
         try {
@@ -553,7 +670,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
           st.applied = touched;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
-        const ev = st.sel ? (st.sel.key != null && tk ? { field: tk, value: st.sel.key } : { field: tl, value: st.sel.l }) : (st.group != null ? { field: tg, value: st.group } : { field: tl, value: null });
+        const ev = st.sel ? (st.sel.flow ? { field: tf2(1, true), value: st.sel.to.l } : st.sel.key != null && tk ? { field: tk, value: st.sel.key } : { field: tl, value: st.sel.l }) : (st.group != null ? { field: tg, value: st.group } : { field: tl, value: null });
         Promise.resolve(m.updateData()).then(() => {
           st.busy = false; nx.redraw(c);
           nx.publish("nxkit.filter.changed", ev);
@@ -650,8 +767,10 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
             } else {
               o.push('<rect x="' + X + '" y="' + Y + '" width="' + cw + '" height="' + rh + '" rx="4" fill="' + fl[0] + '"' + (style === "count" && !count ? ' fill-opacity="0.45"' : '') + '/>');
               if (style === "score") {
-                o.push(txt(cx, cy + 8, String(sc), 'font-size="24" font-weight="700" fill="' + fl[1] + '" text-anchor="middle"'));
-                if (count && valueMode !== "none") { const vt = valText(count), bw = Math.max(16, vt.length * 6.5 + 8); o.push('<rect x="' + (X + cw - bw - 3) + '" y="' + (Y + 3) + '" width="' + bw + '" height="16" rx="8" fill="#FFFFFF" stroke="rgba(0,0,0,0.25)"/>' + txt(X + cw - bw / 2 - 3, Y + 14.5, vt, 'font-size="11" font-weight="700" fill="' + INK + '" text-anchor="middle"')); }
+                const sfs = compact ? scoreFs : 24;
+                o.push(txt(cx, cy + sfs / 3, String(sc), 'font-size="' + sfs + '" font-weight="700" fill="' + fl[1] + '" text-anchor="middle"'));
+                if (count && valueMode !== "none" && dotBadge) o.push('<circle cx="' + (X + cw - 5) + '" cy="' + (Y + 5) + '" r="3" fill="#FFFFFF" stroke="rgba(0,0,0,0.35)"/>');
+                else if (count && valueMode !== "none") { const vt = valText(count), bw = Math.max(16, vt.length * 6.5 + 8); o.push('<rect x="' + (X + cw - bw - 3) + '" y="' + (Y + 3) + '" width="' + bw + '" height="16" rx="8" fill="#FFFFFF" stroke="rgba(0,0,0,0.25)"/>' + txt(X + cw - bw / 2 - 3, Y + 14.5, vt, 'font-size="11" font-weight="700" fill="' + INK + '" text-anchor="middle"')); }
               } else if (count) o.push(txt(cx, cy + 5, valText(count), 'font-size="16" font-weight="700" fill="' + fl[1] + '" text-anchor="middle"'));
             }
           }
@@ -670,16 +789,26 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
         const aseg = appSegs();
         if (aseg.length) { const d = segPath(aseg); o.push('<path d="' + d + '" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="8" stroke-linecap="square"/><path d="' + d + '" fill="none" stroke="' + INK + '" stroke-width="4" stroke-linecap="square"/>'); }
         if (plot) {
-          pl.arrows.forEach(ar => {
-            const dx = ar.to.cx - ar.from.cx, dy = ar.to.cy - ar.from.cy, len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
-            const x1 = ar.from.cx + ux * (ar.from.r + 1.5), y1 = ar.from.cy + uy * (ar.from.r + 1.5), le = Math.max(3, len - ar.from.r - ar.to.r - 4);
-            const at = 'x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + (x1 + ux * le).toFixed(1) + '" y2="' + (y1 + uy * le).toFixed(1) + '"';
-            o.push('<line ' + at + ' stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3.8"/><line ' + at + ' stroke="' + INK + '" stroke-width="1.5" marker-end="url(#a)"/>');
-          });
-          pl.items.slice().sort((a, b) => (a.kind === "hollow" ? 0 : 1) - (b.kind === "hollow" ? 0 : 1)).forEach(it => {
-            const hol = it.kind === "hollow", fsz = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6)));
-            o.push('<circle cx="' + it.cx.toFixed(1) + '" cy="' + it.cy.toFixed(1) + '" r="' + it.r + '" ' + (hol ? 'fill="#FFFFFF" fill-opacity="0.78" stroke="' + INK + '" stroke-width="2"' : 'fill="' + INK + '" stroke="#FFFFFF" stroke-width="1.5"') + '/>' + txt(it.cx, it.cy + fsz * 0.35, it.label, 'font-size="' + fsz.toFixed(1) + '" font-weight="700" text-anchor="middle" fill="' + (hol ? INK : "#FFFFFF") + '"'));
-          });
+          if (flowsMode) {
+            fl.flows.forEach(f0 => {
+              const at = 'x1="' + f0.x1.toFixed(1) + '" y1="' + f0.y1.toFixed(1) + '" x2="' + f0.x2.toFixed(1) + '" y2="' + f0.y2.toFixed(1) + '"';
+              o.push('<g opacity="0.5"><line ' + at + ' stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="' + (f0.w + 2.4).toFixed(1) + '"/><line ' + at + ' stroke="' + INK + '" stroke-width="' + f0.w.toFixed(1) + '" marker-end="url(#a)"/></g>');
+            });
+            fl.bubbles.forEach(bb => {
+              const hol = bb.kind === "hollow";
+              o.push('<circle cx="' + bb.cx.toFixed(1) + '" cy="' + bb.cy.toFixed(1) + '" r="' + bb.r.toFixed(1) + '" ' + (hol ? 'fill="#FFFFFF" fill-opacity="0.78" stroke="' + INK + '" stroke-width="2"' : 'fill="' + INK + '" stroke="#FFFFFF" stroke-width="1.5"') + '/>' + txt(bb.cx, bb.cy + 4, bb.label, 'font-size="12" font-weight="700" text-anchor="middle" fill="' + (hol ? INK : "#FFFFFF") + '"'));
+            });
+            fl.flows.forEach(f0 => o.push('<circle cx="' + f0.mx.toFixed(1) + '" cy="' + f0.my.toFixed(1) + '" r="7.5" fill="#FFFFFF" fill-opacity="0.9" stroke="' + INK + '" stroke-width="1.5"/>' + txt(f0.mx, f0.my + 3.5, String(f0.count), 'font-size="10" font-weight="700" text-anchor="middle" fill="' + INK + '"')));
+          } else {
+            aGeo.forEach(a0 => {
+              const at = 'x1="' + a0.x1.toFixed(1) + '" y1="' + a0.y1.toFixed(1) + '" x2="' + a0.x2.toFixed(1) + '" y2="' + a0.y2.toFixed(1) + '"';
+              o.push('<g opacity="0.35"><line ' + at + ' stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3.8"/><line ' + at + ' stroke="' + INK + '" stroke-width="1.5" marker-end="url(#a)"/></g>');
+            });
+            pl.items.slice().sort((a, b) => (a.kind === "hollow" ? 0 : 1) - (b.kind === "hollow" ? 0 : 1)).forEach(it => {
+              const hol = it.kind === "hollow", fsz = Math.max(6, Math.min(it.r * 1.15, (it.r * 1.65) / (it.label.length * 0.6)));
+              o.push('<circle cx="' + it.cx.toFixed(1) + '" cy="' + it.cy.toFixed(1) + '" r="' + it.r + '" ' + (hol ? 'fill="#FFFFFF" fill-opacity="0.78" stroke="' + INK + '" stroke-width="2"' : 'fill="' + INK + '" stroke="#FFFFFF" stroke-width="1.5"') + '/>' + txt(it.cx, it.cy + fsz * 0.35, it.label, 'font-size="' + fsz.toFixed(1) + '" font-weight="700" text-anchor="middle" fill="' + (hol ? INK : "#FFFFFF") + '"'));
+            });
+          }
         }
         o.push('</g>');
         // legend
