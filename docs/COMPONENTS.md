@@ -31,6 +31,8 @@ Generated from each component's schema (`src/<component>.schema.js`), so it matc
 - [Share access](#nx-kit-share-access) `<nxkit__share>`
 - [File gallery](#nx-kit-file-gallery) `<nxkit__gallery>`
 - [Risk heat map](#nx-kit-risk-heat-map) `<nxkit__heatmap>`
+- [Heat table](#nx-kit-heat-table) `<nxkit__heattable>`
+- [Treemap](#nx-kit-treemap) `<nxkit__treemap>`
 
 ## NX Kit - Workflow task panel
 
@@ -1363,7 +1365,7 @@ NX Kit: calendar, attribute schema. Scheduled work, bookings, shifts or due date
 
 XML tag: `<nxkit__map/>`
 
-NX Kit: map, attribute schema. Sites, assets, incidents or customers as points on an interactive map, with popups, status colours, an optional list and clustering.
+NX Kit: map, attribute schema. Sites, assets, incidents or customers as points on an interactive map, with popups, status colours, an optional list and clustering. The Display mode adds geographic heat maps: a density heat layer (optionally weighted, for example by a residual risk score), proportional circles scaled and coloured by value, or both, optionally rolled up by a field such as site.
 
 **Required to start:** Model
 
@@ -1398,6 +1400,33 @@ NX Kit: map, attribute schema. Sites, assets, incidents or customers as points o
 | Zoom when flying to a point | `focusZoom` | number | `12` |  |
 | Refit when the data changes (e.g. a filter) | `refit` | boolean | `true` |  |
 
+### Heat and sized circles
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Display | `display` | choice: Points (default), Heat (density, zoom in to see the records), Graduated (circles sized and coloured by value), Both (heat underneath, points on top) | `points` |  |
+| Show a Points / Heat switch on the map | `showModeToggle` | boolean | `false` |  |
+| Heat weight field (number, blank = each record counts 1) | `weightField` | field |  |  |
+| Roll up by field, for example site (heat and graduated) | `aggregateBy` | field |  |  |
+| Roll up as | `aggregateFn` | choice: Sum, Count of records, Average, Highest | `sum` |  |
+| Heat radius (px) | `heatRadius` | number | `28` |  |
+| Heat intensity | `heatIntensity` | number | `1` |  |
+| Heat opacity (0 to 1) | `heatOpacity` | number | `0.85` |  |
+| Heat colours, low to high (roles or #hex, comma list; blank = success, warning, error) | `heatColours` | string |  |  |
+| Zoom at which heat has faded to individual points | `heatMaxZoom` | number | `9` |  |
+| Circle size field (number, blank = record count) | `sizeField` | field |  |  |
+| Smallest circle radius (px) | `minRadius` | number | `8` |  |
+| Largest circle radius (px) | `maxRadius` | number | `34` |  |
+| Circle colour field (blank = the size value) | `colourField` | field |  |  |
+| Colour bands: up to three thresholds, low to high (for example 5,10,16; blank = colour rules above) | `bandThresholds` | string |  |  |
+| Band colour: low | `bandLowColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+| Band colour: medium | `bandMediumColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `warning` |  |
+| Band colour: high | `bandHighColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `orange` |  |
+| Band colour: critical | `bandCriticalColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `error` |  |
+| Start with the heat / size legend collapsed | `legendCollapsed` | boolean | `false` |  |
+| Filter this model when a rolled-up feature is clicked (optional) | `targetModel` | model |  |  |
+| Filtered model: its field name (blank = same as the roll-up field) | `targetField` | string |  |  |
+
 ### Behaviour
 
 | Property | Attribute | Type | Default | Notes |
@@ -1414,6 +1443,37 @@ NX Kit: map, attribute schema. Sites, assets, incidents or customers as points o
 | Popup link | `textOpen` | string | `Open` |  |
 | No points | `textEmpty` | string | `No locations to show.` |  |
 | Map error ({error}) | `textMapError` | string | `The map couldn't load: {error}` |  |
+| Heat legend: low end | `textHeatLow` | string | `Lower` |  |
+| Heat legend: high end | `textHeatHigh` | string | `Higher` |  |
+| Heat legend: accessible description ({low}, {high}) | `textLegendHeat` | string | `Heat map: colour runs from {low} to {high}.` |  |
+| Heat legend: heading ({field}) | `textLegendHeatTitle` | string | `Heat: {field}` |  |
+| Legend: button name | `textLegend` | string | `Legend` |  |
+| Size legend: scale note | `textLegendScale` | string | `Samples drawn smaller than on the map` |  |
+| Size legend: heading ({field}) | `textLegendSize` | string | `Circle size: {field}` |  |
+| Colour legend: heading ({field}) | `textLegendColour` | string | `Colour: {field}` |  |
+| Name used for the count of records in legends | `textLegendCount` | string | `Records` |  |
+| Band name: low | `textBandLow` | string | `Low` |  |
+| Band name: medium | `textBandMedium` | string | `Medium` |  |
+| Band name: high | `textBandHigh` | string | `High` |  |
+| Band name: critical | `textBandCritical` | string | `Critical` |  |
+| Band range: lowest ({n}) | `textRangeUnder` | string | `under {n}` |  |
+| Band range: middle ({a}, {b}) | `textRangeBetween` | string | `{a} to under {b}` |  |
+| Band range: highest ({n}) | `textRangeFrom` | string | `{n} or more` |  |
+| Roll-up name: sum | `textFnSum` | string | `Total` |  |
+| Roll-up name: count | `textFnCount` | string | `Records` |  |
+| Roll-up name: average | `textFnAvg` | string | `Average` |  |
+| Roll-up name: highest | `textFnMax` | string | `Highest` |  |
+| Roll-up popup: count line ({count}, {noun}) | `textGroupCount` | string | `{count} {noun}` |  |
+| Roll-up popup: value line ({fn}, {value}) | `textGroupValue` | string | `{fn}: {value}` |  |
+| Roll-up popup: more rows than listed ({n}) | `textGroupMore` | string | `and {n} more` |  |
+| One record is called | `textSingular` | string | `record` |  |
+| Several records are called | `textPlural` | string | `records` |  |
+| Switch: accessible name | `textModeGroup` | string | `Map view` |  |
+| Switch: points | `textModePoints` | string | `Points` |  |
+| Switch: heat | `textModeHeat` | string | `Heat` |  |
+| Filtering bar ({value}, {count}, {noun}) | `textFiltered` | string | `Showing {value} ({count} {noun}) in the table` |  |
+| Filtering bar: clear link | `textClear` | string | `Clear` |  |
+| Filtering error | `textFilterError` | string | `Couldn't filter the table.` |  |
 | Setup message | `textNoModel` | string | `Map: choose a model and the latitude and longitude fields in the component's properties.` |  |
 
 
@@ -1975,4 +2035,274 @@ NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 u
 | Filter failed | `textError` | string | `Couldn't filter the table.` |  |
 | Setup message: no model chosen | `textNoModel` | string | `Risk heat map: choose a model in the component's properties.` |  |
 | Setup message: fields missing | `textNeedField` | string | `Risk heat map: choose the likelihood and impact fields.` |  |
+
+
+## NX Kit - Heat table
+
+XML tag: `<nxkit__heattable/>`
+
+NX Kit: heat table, attribute schema. A general tabular heat map. It groups a model's rows into a grid and colours each cell by its value on a continuous colour scale. Three layouts: matrix rows x columns of any two fields (site by category, product by month), each cell an aggregate (count, sum, average, minimum, maximum). cohort a retention style triangle: rows are cohorts (for example the month a CAPA was opened), columns are the periods since, each cell the share of the cohort reached by then. calendar a GitHub style calendar: weeks across, weekdays down, one cell per day. The scale is sequential (one colour, light to strong), diverging (low, middle and high colours around a midpoint) or bands (thresholds with a colour each, like risk ratings). Select a cell to list its rows underneath, or to filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to summarise (one row per record)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to summarise (one row per record) | `model` | model |  | Required |
+| Layout | `layout` | choice: Matrix (rows by columns), Cohort triangle, Calendar | `matrix` |  |
+| Matrix: row field | `rowField` | field |  |  |
+| Matrix: group the row field's dates by | `rowBucket` | choice: None (use the value as it is), Day, Week, Month, Quarter, Year | `none` |  |
+| Matrix: column field | `columnField` | field |  |  |
+| Matrix: group the column field's dates by | `columnBucket` | choice: None (use the value as it is), Day, Week, Month, Quarter, Year | `none` |  |
+| Cell value | `aggregate` | choice: Count of rows, Sum of the value field, Average of the value field, Minimum of the value field, Maximum of the value field | `count` |  |
+| Value field (a number; not needed to count rows) | `valueField` | field |  |  |
+| Title field for the list of rows (optional) | `titleField` | field |  |  |
+| Detail field for the list of rows (optional, shown beside the title) | `detailField` | field |  |  |
+| Treat this date as today (yyyy-mm-dd, optional; handy for demo data) | `asOf` | string |  |  |
+
+### Cohort layout
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Cohort date field (when the row joined its cohort, for example opened) | `cohortDateField` | field |  |  |
+| Event date field (when the event happened, for example closed) | `eventDateField` | field |  |  |
+| Cohort period | `cohortPeriod` | choice: Month, Week | `month` |  |
+| Columns after period 0 (periods since the cohort date) | `cohortPeriods` | number | `12` |  |
+| Percent of | `cohortBase` | choice: The whole cohort (every row with a cohort date), The cohort's period 0 value | `size` |  |
+| Cumulative (each cell includes the earlier periods) | `cohortCumulative` | boolean | `false` |  |
+
+### Calendar layout
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Date field (one cell per day) | `dateField` | field |  |  |
+| Show the last this many months | `calendarMonths` | number | `12` |  |
+| Or from this date (yyyy-mm-dd, replaces the last months) | `calendarFrom` | string |  |  |
+| Up to this date (yyyy-mm-dd, blank = today) | `calendarTo` | string |  |  |
+| Week starts on | `weekStart` | choice: Monday, Sunday | `mon` |  |
+
+### Colour scale
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Colour scale | `scale` | choice: Sequential (one colour, light to strong), Diverging (low, middle and high colours), Bands (thresholds, each with a colour) | `sequential` |  |
+| Sequential: colour | `scaleColour` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `primary` |  |
+| Diverging: low colour | `divergeLow` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `primary` |  |
+| Diverging: middle colour | `divergeMid` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `neutral` |  |
+| Diverging: high colour | `divergeHigh` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `error` |  |
+| Diverging: midpoint (blank = the middle of the values) | `midpoint` | string |  |  |
+| Bands: band {n} starts at (a number; values below band 1 use band 1) (rows 1 to 6) | `band{n}From` | string |  |  |
+| Bands: band {n} colour (blank = a default) (rows 1 to 6) | `band{n}Colour` | choice: Default, Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) |  |  |
+| Bands: band {n} name (optional, shown in the legend) (rows 1 to 6) | `band{n}Label` | string |  |  |
+| Reverse the scale (lower is worse: the strongest colour goes to the smallest values) | `reverseScale` | boolean | `false` |  |
+| Scale starts at (blank = the smallest cell) | `scaleMin` | string |  |  |
+| Scale ends at (blank = the largest cell) | `scaleMax` | string |  |  |
+| Colour cells by | `colourBy` | choice: The cell value, The number shown (for example the percent of row) | `value` |  |
+
+### Order and limits
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Row order | `rowSort` | choice: Alphabetical (chronological for dates), Largest total first, Smallest total first | `alpha` |  |
+| Fixed row order: row {n} (listed rows come first, in this order) (rows 1 to 12) | `rowOrder{n}Value` | string |  |  |
+| Column order | `columnSort` | choice: Alphabetical (chronological for dates), Largest total first, Smallest total first | `alpha` |  |
+| Fixed column order: column {n} (listed columns come first, in this order) (rows 1 to 12) | `columnOrder{n}Value` | string |  |  |
+| Most rows to show (the rest join Other; the latest are kept for dates) | `maxRows` | number | `25` |  |
+| Most columns to show (the rest join Other; the latest are kept for dates) | `maxColumns` | number | `30` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Row axis title (optional, shown in the top left corner) | `rowTitle` | string |  |  |
+| Column axis title (optional, shown above the columns) | `columnTitle` | string |  |  |
+| Show in each cell | `cellDisplay` | choice: Automatic (the value, or nothing on a calendar), The value, Percent of the row, Percent of the column, Percent of the total, Nothing (colour only) | `auto` |  |
+| Decimal places (blank = automatic) | `decimals` | string |  |  |
+| Prefix for values (for example $) | `valuePrefix` | string |  |  |
+| Suffix for values (for example d) | `valueSuffix` | string |  |  |
+| Show totals (a total column and row; the cohort size on a cohort) | `showTotals` | boolean | `false` |  |
+| Show the colour legend | `showLegend` | boolean | `true` |  |
+| Cell width in px (0 = automatic for the layout) | `cellSize` | number | `0` |  |
+| Compact (smaller type and tighter cells) | `compact` | boolean | `false` |  |
+| Scroll vertically beyond this height in px (0 = never; headers stay in view) | `maxHeight` | number | `0` |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name | `exportName` | string | `heat-table.csv` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a cell is selected (optional) | `targetModel` | model |  |  |
+| Filtered model: its field for the rows (matrix row field, cohort date, or calendar date; blank = same name) | `targetRowField` | string |  |  |
+| Filtered model: its field for the columns (matrix column field, or cohort event date; blank = same name) | `targetColumnField` | string |  |  |
+| List the selected cell's rows underneath | `listRows` | boolean | `true` |  |
+| Most rows to list underneath | `listMax` | number | `25` |  |
+| Publish this event when a cell is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Month names, January first (comma separated) | `textMonths` | string | `Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec` |  |
+| Weekday names, Monday first (comma separated) | `textWeekdays` | string | `Mon, Tue, Wed, Thu, Fri, Sat, Sun` |  |
+| Total | `textTotal` | string | `Total` |  |
+| Rows or columns grouped together | `textOther` | string | `Other` |  |
+| Row or column with no value | `textBlank` | string | `(blank)` |  |
+| Cohort size column | `textCohortSize` | string | `Size` |  |
+| Cohort column heading, months ({n}) | `textOffsetMonth` | string | `Month {n}` |  |
+| Cohort column heading, weeks ({n}) | `textOffsetWeek` | string | `Week {n}` |  |
+| Measure name: count | `textCount` | string | `Count` |  |
+| Measure name: sum | `textSum` | string | `Sum` |  |
+| Measure name: average | `textAverage` | string | `Average` |  |
+| Measure name: minimum | `textMin` | string | `Minimum` |  |
+| Measure name: maximum | `textMax` | string | `Maximum` |  |
+| Measure name on a cohort | `textCohortMeasure` | string | `Share of cohort` |  |
+| Cohort value ({pct}, {count}, {base}) | `textCohortValue` | string | `{pct} ({count} of {base})` |  |
+| One row is called | `textSingular` | string | `record` |  |
+| Several rows are called | `textPlural` | string | `records` |  |
+| Grid accessible name (when there is no heading) | `textGrid` | string | `Heat table` |  |
+| Cell accessible name ({cell} = row and column together, {row}, {column}, {value}, {n}, {noun}) | `textCellLabel` | string | `{cell}: {value}, {n} {noun}` |  |
+| Tooltip: first line ({cell}, {row}, {column}) | `textTipTitle` | string | `{cell}` |  |
+| Tooltip: value line ({measure}, {value}) | `textTipValue` | string | `{measure}: {value}` |  |
+| Tooltip: rows line ({n}, {noun}) | `textTipRows` | string | `{n} {noun}` |  |
+| Percent ({n}) | `textPercent` | string | `{n}%` |  |
+| Week heading in full ({date}) | `textWeekOf` | string | `Week of {date}` |  |
+| Quarter heading ({n}, {year}) | `textQuarter` | string | `Q{n} {year}` |  |
+| Legend: last band ({a}) | `textBandLast` | string | `{a}+` |  |
+| Legend: whole number band ({a} to {b}) | `textBandRange` | string | `{a}-{b}` |  |
+| Legend: band with decimals ({a}, {b}) | `textBandRangeOpen` | string | `{a} to under {b}` |  |
+| Selected cell heading ({cell}, {row}, {column}, {n}, {noun}) | `textSelected` | string | `{cell}: {n} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {n} {noun} in the table: {cell}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing in the selected cell | `textNone` | string | `Nothing in this cell.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| Rows left out for a missing or invalid date ({n}, {noun}) | `textSkipped` | string | `{n} {noun} left out (no usable date)` |  |
+| A grouped or blank cell cannot filter another model | `textOtherNoFilter` | string | `This cell groups several values, so the table isn't filtered.` |  |
+| Download button | `textExport` | string | `Download CSV` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Heat table: choose a model in the component's properties.` |  |
+| Setup message: matrix fields missing | `textNeedMatrix` | string | `Heat table: choose the row and column fields.` |  |
+| Setup message: cohort fields missing | `textNeedCohort` | string | `Heat table: choose the cohort date and event date fields.` |  |
+| Setup message: calendar field missing | `textNeedCalendar` | string | `Heat table: choose the date field.` |  |
+
+
+## NX Kit - Treemap
+
+XML tag: `<nxkit__treemap/>`
+
+NX Kit: heat treemap, attribute schema. Rectangles sized by one measure and coloured by another, grouped by up to two levels (for example risks by category then site, sized by residual score and coloured by rating band). Each row of any page model is a tile, or the tiles are the groups themselves (aggregate mode). Colour by rating bands, a sequential or diverging scale, or by category. Click a group header to zoom in, click a tile to select it: that either lists the rows underneath or filters another model on the page. Tiles can be reached and used from the keyboard. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to show (one row per item)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to show (one row per item) | `model` | model |  | Required |
+| Group by (level 1) | `groupField` | field |  |  |
+| Then group by (level 2, optional) | `subgroupField` | field |  |  |
+| Tile label field (one tile per row) | `labelField` | field |  |  |
+| Tiles are | `leafMode` | choice: Rows (one tile per row, grouped), Groups (one tile per deepest group, rows combined) | `rows` |  |
+| Title field for the list of rows (optional, defaults to the tile label) | `titleField` | field |  |  |
+
+### Size and colour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Size field (number; blank, zero and negative rows are left out) | `sizeField` | field |  |  |
+| Combine sizes by (groups mode; a tile per row only needs sum or count) | `sizeAggregate` | choice: Sum, Count of rows (no size field needed), Average | `sum` |  |
+| Name of the size measure | `sizeLabel` | string | `Size` |  |
+| Colour field (number, or text for category colours) | `colourField` | field |  |  |
+| Colour by | `colourMode` | choice: Rating bands, Sequential scale, Diverging scale (around a midpoint), Category (one colour per value) | `bands` |  |
+| Colour of a group or combined tile | `colourAggregate` | choice: Average, weighted by size, Worst (highest value; furthest from the midpoint on a diverging scale) | `weighted` |  |
+| Name of the colour measure | `colourLabel` | string | `Colour` |  |
+| Sequential and diverging: lowest value (blank = lowest in the data) | `colourMin` | number |  |  |
+| Sequential and diverging: highest value (blank = highest in the data) | `colourMax` | number |  |  |
+| Sequential: colour at the high end (the low end is pale) | `sequentialColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `primary` |  |
+| Diverging: midpoint value | `midpoint` | number | `0` |  |
+| Diverging: colour below the midpoint | `negativeColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `error` |  |
+| Diverging: colour above the midpoint | `positiveColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+| Category colour {n}: value (rows 1 to 12) | `cat{n}Value` | string |  |  |
+| Category colour {n}: colour (or a #hex colour in the text form) (rows 1 to 12) | `cat{n}Colour` | choice: Automatic, Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) |  |  |
+
+### Rating bands
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Band {n}: name (rows run from the lowest band up) (rows 1 to 6) | `band{n}Label` | string | `Low` |  |
+| Band {n}: starts at this value (not needed for band 1) (rows 1 to 6) | `band{n}From` | number |  |  |
+| Band {n}: colour (rows 1 to 6) | `band{n}Colour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a tile is selected (optional, instead of the list underneath) | `targetModel` | model |  |  |
+| Filtered model: its group field name (blank = same name) | `targetGroupField` | string |  |  |
+| Filtered model: its sub-group field name (blank = same name) | `targetSubgroupField` | string |  |  |
+| Filtered model: its tile label field name (blank = same name) | `targetLabelField` | string |  |  |
+| Tile per row: also filter on the tile label, so only that row stays | `filterLeaf` | boolean | `true` |  |
+| Most rows to list under the map | `listMax` | number | `25` |  |
+| Publish this event when a tile is selected or cleared (optional) | `clickEvent` | string |  |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `treemap` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Map height (px) | `height` | number | `420` |  |
+| Compact tiles (smaller type and headers) | `compact` | boolean | `false` |  |
+| Show the colour legend | `showLegend` | boolean | `true` |  |
+| Show each group's total in its header | `showTotals` | boolean | `true` |  |
+| Show each group's colour as a dot in its header | `showGroupColour` | boolean | `true` |  |
+| Animate zooming | `animate` | boolean | `true` |  |
+| Size: decimal places | `sizeDecimals` | number | `0` |  |
+| Size: before the number (for example $) | `sizePrefix` | string |  |  |
+| Size: after the number (for example k) | `sizeSuffix` | string |  |  |
+| Colour value: decimal places | `colourDecimals` | number | `1` |  |
+| Colour value: before the number | `colourPrefix` | string |  |  |
+| Colour value: after the number (for example %) | `colourSuffix` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| One row is called | `textSingular` | string | `item` |  |
+| Several rows are called | `textPlural` | string | `items` |  |
+| Map accessible name (when there is no heading) | `textMap` | string | `Treemap` |  |
+| Zoom path accessible name | `textBreadcrumb` | string | `Treemap path` |  |
+| Zoom path: the top level | `textAll` | string | `All` |  |
+| Name for blank group values | `textBlank` | string | `(blank)` |  |
+| Tile without a label | `textUntitled` | string | `(untitled)` |  |
+| Legend: more categories than fit | `textOther` | string | `Other` |  |
+| Legend and tooltip: no colour value | `textNoColour` | string | `No value` |  |
+| Band range: lowest band ({to}) | `textRangeUnder` | string | `under {to}` |  |
+| Band range: middle bands ({from}, {to}) | `textRangeBetween` | string | `{from} to under {to}` |  |
+| Band range: highest band ({from}) | `textRangeOver` | string | `{from} and over` |  |
+| Tooltip: size line ({label}, {value}, {share}) | `textTipSize` | string | `{label}: {value} ({share} of total)` |  |
+| Tooltip: colour line ({label}, {value}, {band}) | `textTipColour` | string | `{label}: {value}{band}` |  |
+| Tooltip: rows combined ({count}, {noun}) | `textTipCount` | string | `{count} {noun}` |  |
+| Tile accessible name ({path}, {size}, {colour}) | `textTileLabel` | string | `{path}. {size}. {colour}` |  |
+| Group header accessible name ({path}, {size}, {colour}) | `textGroupLabel` | string | `{path}. {size}. {colour}. Zoom in` |  |
+| Selected tile heading ({path}, {size}, {count}, {noun}) | `textSelected` | string | `{path}: {size}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {path} in the table` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Download CSV button | `textExport` | string | `Download CSV` |  |
+| CSV: rating column heading | `textCsvRating` | string | `Rating` |  |
+| Rows left out of the map ({count}, {noun}) | `textExcluded` | string | `{count} not shown (size is blank, zero or negative)` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Rows exist but none has a size | `textNothing` | string | `No rows have a size to show.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Treemap: choose a model in the component's properties.` |  |
+| Setup message: no group field | `textNeedGroup` | string | `Treemap: choose the field to group by.` |  |
+| Setup message: no size field | `textNeedSize` | string | `Treemap: choose the size field, or set Combine sizes by to Count.` |  |
 

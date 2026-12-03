@@ -1,8 +1,8 @@
 # NX Kit for Nintex Apps
 
-27 drag-and-drop components for Nintex Apps pages, packaged as one component pack. You drop them onto a page in the composer and set them up in the properties panel. No page code.
+29 drag-and-drop components for Nintex Apps pages, packaged as one component pack. You drop them onto a page in the composer and set them up in the properties panel. No page code.
 
-They cover the things presales and builders keep hand-coding with inline JavaScript: workflow tasks completed inside the app, process maps, kanban boards, KPI tiles and trend charts, risk heat maps, timelines, roadmaps, calendars, maps, signature pads, barcode scanning and more.
+They cover the things presales and builders keep hand-coding with inline JavaScript: workflow tasks completed inside the app, process maps, kanban boards, KPI tiles and trend charts, risk heat maps, heat tables, treemaps, timelines, roadmaps, calendars, maps, signature pads, barcode scanning and more.
 
 > **Status: beta, field-built.** NX Kit was built by the Nintex partner team for demos and proofs of concept. It isn't a supported Nintex product. Test it in your own tenant before you show it to a customer, and raise problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).
 
@@ -27,7 +27,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 
 | File | What it is | Needed? |
 | --- | --- | --- |
-| `nxkit.zip` | The component pack: all 27 components. Keep this exact file name (see below) | Yes |
+| `nxkit.zip` | The component pack: all 29 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
 | `nxkit-showcase-v0.7.0.zip` | Solution package: the NX Kit showcase app, eleven sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
@@ -53,7 +53,7 @@ The pack has no references to any particular tenant. Components read data throug
 
 ## Components
 
-All 27 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each (Risk heat map has none yet).
+All 29 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each (Risk heat map, Heat table and Treemap have none yet).
 
 ### Work and tasks
 
@@ -74,10 +74,12 @@ All 27 components. In the composer they're under **Custom Components**; search b
 | [Trend chart](docs/COMPONENTS.md#nx-kit-trend-chart) | Line or bar chart of counts or sums by week, month or quarter: one series, two (for example opened against closed), or one split by a field. | `nxkit__trend` |
 | [Chip filter](docs/COMPONENTS.md#nx-kit-chip-filter) | Clickable chips with row counts, one per value of a field (site, status, owner), that filter a model and up to four more, so tiles, charts and lists change together. | `nxkit__chips` |
 | [Risk heat map](docs/COMPONENTS.md#nx-kit-risk-heat-map) | A likelihood by impact risk matrix (5 by 5 by default) in three styles: count (cells coloured by rating, showing how many rows), score (the classic matrix with each cell's score and a count badge) and plot (a gradient with a numbered marker per row, and arrows from inherent to residual). Appetite line, axis swap, group chips, PNG and CSV export, compact mode. Select a cell or marker to list rows or filter a table on the page. | `nxkit__heatmap` |
+| [Heat table](docs/COMPONENTS.md#nx-kit-heat-table) | A general heat map for a model's rows: a matrix (any two fields, count, sum, average, minimum or maximum, dates grouped by day to year), a retention style cohort triangle, or a GitHub style calendar. Sequential, diverging or banded colour scales, totals, tooltips, keyboard navigation, and select a cell to list its rows or filter a table on the page. Optional CSV download. | `nxkit__heattable` |
+| [Treemap](docs/COMPONENTS.md#nx-kit-treemap) | A heat treemap: rectangles sized by one measure and coloured by another, grouped by up to two levels, so a risk register by category and site, sized by residual score and coloured by rating band, reads at a glance. Colour by rating bands, a sequential or diverging scale, or one colour per category. Click a group header to zoom in (breadcrumb or Escape to zoom back out), click a tile to list its row or filter a table on the page, and move around with the keyboard. Light and dark themes, legend, tooltips, compact tiles and optional CSV download. | `nxkit__treemap` |
 | [Timeline](docs/COMPONENTS.md#nx-kit-timeline) | Workflow and task history, or any dated records, in five layouts: vertical rail, alternating, cards, compact list and horizontal strip. | `nxkit__timeline` |
 | [Roadmap](docs/COMPONENTS.md#nx-kit-roadmap) | Roadmap by dates or by columns such as Now, Next, Later, with lanes, status colours and a today marker, plus a company history layout. Thirteen themes. | `nxkit__roadmap` |
 | [Calendar](docs/COMPONENTS.md#nx-kit-calendar) | Month, week, day and agenda views of dated records. Drag an event to reschedule it. | `nxkit__calendar` |
-| [Map](docs/COMPONENTS.md#nx-kit-map) | Records as points on a map, coloured by a field, with popups, an optional list beside it and grouping of nearby points. OpenStreetMap tiles by default. *Outside service.* | `nxkit__map` |
+| [Map](docs/COMPONENTS.md#nx-kit-map) | Records as points on a map, coloured by a field, with popups, an optional list beside it and grouping of nearby points, or as a geographic heat map: a weighted density layer that fades into the individual records as you zoom in, graduated circles sized by a number and coloured by value or by bands (Low, Medium, High, Critical), or both. Rows can be rolled up by a field such as site, so 60 risks across 8 sites show as 8 weighted sites, and clicking a site can filter a table on the page. An optional Points / Heat switch lets a presenter flip views. OpenStreetMap tiles by default. *Outside service.* | `nxkit__map` |
 | [Address finder](docs/COMPONENTS.md#nx-kit-address-finder) | Address search box that saves the address, coordinates, suburb, state, postcode and country to the record. *Outside service.* | `nxkit__address` |
 | [People](docs/COMPONENTS.md#nx-kit-people) | The people on a record, or one per row, as an overlapping avatar stack, a list with roles, or chips. Names link to email. | `nxkit__people` |
 | [Rating](docs/COMPONENTS.md#nx-kit-rating) | Rate a record with stars, hearts or circles, or show the average across rows with a bar per score. | `nxkit__rating` |
@@ -130,7 +132,7 @@ All three go through the platform's own file service, so there are no tokens or 
 
 ## Outside services
 
-Four components load code or data from the internet at run time. A customer network that blocks these hosts will stop those four components working; the other 23 need nothing outside the tenant.
+Four components load code or data from the internet at run time. A customer network that blocks these hosts will stop those four components working; the other 25 need nothing outside the tenant.
 
 | Component | Loads from |
 | --- | --- |

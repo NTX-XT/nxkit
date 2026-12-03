@@ -19,9 +19,9 @@ Version 0.7.0. Get the files from the [latest release](https://github.com/NTX-XT
 
 **Keep the file name exactly `nxkit.zip`.** Import only accepts letters, numbers, dashes and underscores. A name with dots or spaces, such as `nxkit (1).zip` after a second download, makes Import quietly do nothing, with no error.
 
-That's all 25 components installed. They're available on every page in the tenant from now on.
+That's all 29 components installed. They're available on every page in the tenant from now on.
 
-**Note:** Don't open the pack in the code editor and Publish it. The editor rebuilds parts of the pack and can undo the setup that lists all 25 components in the composer. Change the source in this repo instead and import a new zip.
+**Note:** Don't open the pack in the code editor and Publish it. The editor rebuilds parts of the pack and can undo the setup that lists all 29 components in the composer. Change the source in this repo instead and import a new zip.
 
 ## Install the Textura design system
 
@@ -64,7 +64,7 @@ The solution package brings the eleven sample tables but not their rows (or file
 
 1. Open any page in the page composer (or create a blank one).
 2. Open the Components pane and type *Kanban* in the search box.
-3. Kanban board should appear under **Custom Components**. All 27 NX Kit components are listed there by name.
+3. Kanban board should appear under **Custom Components**. All 29 NX Kit components are listed there by name.
 4. Drag it onto the page. It shows a setup message until you choose a Records model; that's expected.
 
 ## Add a component to a page
