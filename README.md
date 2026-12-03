@@ -20,6 +20,10 @@ The showcase app (included) has a page per component with live sample data for a
 | **Map.** Records as points coloured by status, using OpenStreetMap tiles. | **Properties panel.** Everything is set here: lists like the board's columns are entered a row at a time. |
 | ![File gallery](docs/images/gallery.jpg) | |
 | **File gallery.** Files on a record with thumbnails and a preview, and a searchable help centre built from a table with a file column. | |
+<!-- Uncomment these two rows, and move them up under the File gallery row, once docs/images/risk-heat-map.jpg and docs/images/heat-table-and-treemap.jpg exist:
+| ![Risk heat map](docs/images/risk-heat-map.jpg) | ![Heat table and treemap](docs/images/heat-table-and-treemap.jpg) |
+| **Risk heat map.** A risk matrix with scores, an appetite line and group chips; the plot style shows each risk moving from inherent to residual. | **Heat table and treemap.** Site by category coloured by average residual score, and a treemap sized and coloured by residual score. |
+-->
 
 ## What's in a release
 
@@ -29,7 +33,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 | --- | --- | --- |
 | `nxkit.zip` | The component pack: all 29 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
-| `nxkit-showcase-v0.7.0.zip` | Solution package: the NX Kit showcase app, eleven sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
+| `nxkit-showcase-v0.8.0.zip` | Solution package: the NX Kit showcase app, thirteen sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
 | `nxkit-install-guide.pdf` | The install guide, [docs/INSTALL.md](docs/INSTALL.md), as a PDF to hand on | Handy |
 
@@ -40,7 +44,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 3. Optional: **Solutions > Import** the showcase package, open `https://<your tenant>.nintex.app/nx-kit`, and select **Load sample data** on the Home page. For the approval demo, publish the *NXKit TB - Request approval* workflow; it arrives as a draft.
 4. In any page's composer, search the Components pane for a component (try *Kanban*). NX Kit components are listed under Custom Components.
 
-The full guide, including updating and troubleshooting, is in [docs/INSTALL.md](docs/INSTALL.md). Every property of every component is in [docs/COMPONENTS.md](docs/COMPONENTS.md).
+The full guide, including updating and troubleshooting, is in [docs/INSTALL.md](docs/INSTALL.md). Every property of every component is in [docs/COMPONENTS.md](docs/COMPONENTS.md). To build a risk dashboard from your own risk table, see [docs/RISK-DASHBOARD.md](docs/RISK-DASHBOARD.md).
 
 ## Requirements
 
@@ -53,7 +57,7 @@ The pack has no references to any particular tenant. Components read data throug
 
 ## Components
 
-All 29 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each (Risk heat map, Heat table and Treemap have none yet).
+All 29 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each, including the Risk heat map, Heat table and Treemap, and a heat example on the Map page. To build a risk dashboard from your own risk table, follow the [recipe](docs/RISK-DASHBOARD.md).
 
 ### Work and tasks
 
@@ -146,13 +150,15 @@ Four components load code or data from the internet at run time. A customer netw
 | Folder | Contents |
 | --- | --- |
 | `src/` | Pack source: `runtime.json`, then `<component>.js`, `.schema.js` and `.styles.js` per component, `nxcommon.js` shared helpers, `nxkit.js` entry point |
-| `docs/` | Install and user guide, component reference, and the script that generates the reference from the schemas |
-| `build/` | `build-pack.cjs`, which builds `dist/nxkit.zip` from `src/` (see below) |
+| `docs/` | Install and user guide, risk dashboard recipe, component reference, and the script that generates the reference from the schemas |
+| `build/` | `build-pack.cjs`, which builds `dist/nxkit.zip` from `src/` (see below), `render-install-guide.cjs`, which renders the install guide PDF, and `release-files.cjs`, which assembles `nxkit-all-files.zip` |
 | `dist/` | Ready-to-import pack and showcase solution package |
 | `design-system/` | Nintex Textura design system |
 | `connectors/share-access/` | Xtension definition and icons for Share access |
 
 To regenerate the reference after changing a schema: `node docs/generate-reference.cjs src docs/COMPONENTS.md`.
+
+To render the install guide PDF after changing `docs/INSTALL.md`: `node build/render-install-guide.cjs` (needs Playwright with Chromium). To assemble `nxkit-all-files.zip` once `dist/nxkit.zip` and the showcase package for the current version are in place: `node build/release-files.cjs`.
 
 To build the pack after changing the source: `npm i -g terser`, then `node build/build-pack.cjs`. It writes the runtime bundle into `src/.skuidDist/` (the same format the Extension Editor's Publish makes) and zips `src/` as `dist/nxkit.zip`. Import that zip as described in the install guide.
 
