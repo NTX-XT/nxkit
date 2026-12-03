@@ -309,6 +309,10 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
         if (!isFinite(lo)) { lo = 0; hi = 1; }
       }
       const ext = mode === "diverging" ? (Math.max(Math.abs(lo - mid), Math.abs(hi - mid)) || 1) : 0;
+      // Diverging with every value on one side of the midpoint (and no range set): the scale runs over the data's
+      // own range in that side's colour, so the tiles differ and the strongest one reads clearly.
+      const userRange = (P.prop(s, "colourMin") !== "" && P.prop(s, "colourMin") != null) || (P.prop(s, "colourMax") !== "" && P.prop(s, "colourMax") != null);
+      const oneSided = mode === "diverging" && !userRange && lo < hi && (lo >= mid || hi <= mid);
       const seqRole = roleOf(P.prop(s, "sequentialColour")), negRole = roleOf(P.prop(s, "negativeColour")), posRole = roleOf(P.prop(s, "positiveColour"));
       // paint(node) -> { cls, style, text (colour value shown), band, none }
       const paint = n => {
@@ -319,6 +323,10 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
         if (mode === "sequential") {
           const t = hi > lo ? Math.max(0, Math.min(1, (cv.v - lo) / (hi - lo))) : 0.5, k = Math.round(t * STEPS);
           return { cls: k === 0 ? "nx-tm-r0" : "nx-tm-r-" + seqRole + "-" + k, text: fmtCol(cv.v), band: "" };
+        }
+        if (mode === "diverging" && oneSided) {
+          const t = Math.max(0, Math.min(1, (cv.v - lo) / (hi - lo))), k = Math.round(t * STEPS), role = hi <= mid ? negRole : posRole;
+          return { cls: k === 0 ? "nx-tm-r0" : "nx-tm-r-" + role + "-" + k, text: fmtCol(cv.v), band: "" };
         }
         if (mode === "diverging") {
           const d = Math.max(-1, Math.min(1, (cv.v - mid) / ext)), k = Math.round(Math.abs(d) * STEPS);
@@ -365,7 +373,13 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
           return;
         }
         // a tile (or a group too small to open, drawn as one tile)
-        const showLbl = it.w >= g.lblW && it.h >= g.lblH, showVal = showLbl && it.h >= g.valH && it.w >= g.valW;
+        // The label wraps to as many lines as the tile allows, then ellipsis; the value sits below it when it fits.
+        const showLbl = it.w >= g.lblW && it.h >= g.lblH;
+        const lineH = compact ? 13.5 : 16, valH = compact ? 12.5 : 15, padV = compact ? 4 : 8;
+        const cpl = Math.max(1, Math.floor((it.w - (compact ? 8 : 12)) / (compact ? 5.6 : 6.6)));
+        const need = Math.max(1, Math.ceil(n.name.length / cpl)), maxLines = Math.max(1, Math.floor((it.h - padV) / lineH));
+        const showVal = showLbl && it.w >= g.valW && it.h - padV - Math.min(need, maxLines) * lineH >= valH && maxLines >= need + 1 - (need > maxLines ? 1 : 0) && it.h - padV - need * lineH >= valH;
+        const lines = showVal ? need : Math.max(1, maxLines);
         const selected = st.sel === it.id;
         const cls = "nx-tm-leaf " + (pt.cls || "") + animClass + (compact ? " nx-tm-lsm" : "") + (selected ? " nx-tm-sel" : (st.ring === it.id ? " nx-tm-focus" : "")) + (st.sel && !selected ? " nx-tm-dim" : "");
         const btn = {
@@ -376,7 +390,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
         if (it.kind !== "tiny") btn["aria-pressed"] = selected ? "true" : "false";
         if (tipOn) btn["aria-describedby"] = tipId;
         btn.onclick = it.kind === "tiny" ? (e => zoomInto(n, e)) : (() => choose(it));
-        kids.push(h("button", Object.assign(btn, ev), showLbl ? [h("span", { key: "n", class: "nx-tm-ll" }, [n.name]), showVal ? h("span", { key: "v", class: "nx-tm-lv" }, [sizeText]) : null] : []));
+        kids.push(h("button", Object.assign(btn, ev), showLbl ? [h("span", { key: "n", class: "nx-tm-ll", styles: { webkitLineClamp: String(lines) } }, [n.name]), showVal ? h("span", { key: "v", class: "nx-tm-lv" }, [sizeText]) : null] : []));
       });
 
       // ---- tooltip ----
@@ -428,12 +442,12 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
           });
         } else if (mode === "sequential" || mode === "diverging") {
           const seg = [];
-          if (mode === "sequential") for (let k = 0; k <= STEPS; k++) seg.push(k === 0 ? "nx-tm-r0" : "nx-tm-r-" + seqRole + "-" + k);
+          if (mode === "sequential" || oneSided) { const role = mode === "sequential" ? seqRole : (hi <= mid ? negRole : posRole); for (let k = 0; k <= STEPS; k++) seg.push(k === 0 ? "nx-tm-r0" : "nx-tm-r-" + role + "-" + k); }
           else { for (let k = STEPS; k >= 1; k--) seg.push("nx-tm-r-" + negRole + "-" + k); seg.push("nx-tm-r0"); for (let k = 1; k <= STEPS; k++) seg.push("nx-tm-r-" + posRole + "-" + k); }
-          const lowV = mode === "diverging" ? mid - ext : lo, highV = mode === "diverging" ? mid + ext : hi;
+          const wide = mode === "diverging" && !oneSided, lowV = wide ? mid - ext : lo, highV = wide ? mid + ext : hi;
           lg.push(h("span", { key: "lo", class: "nx-tm-lg" }, [fmtCol(lowV)]));
           lg.push(h("span", { key: "ramp", class: "nx-tm-ramp", "aria-hidden": "true" }, seg.map((cl, k) => h("span", { key: "r" + k, class: "nx-tm-rs " + cl }, []))));
-          if (mode === "diverging") lg.push(h("span", { key: "mid", class: "nx-tm-lg" }, [fmtCol(mid)]));
+          if (wide) lg.push(h("span", { key: "mid", class: "nx-tm-lg" }, [fmtCol(mid)]));
           lg.push(h("span", { key: "hi", class: "nx-tm-lg" }, [fmtCol(highV)]));
         } else {
           const tot = new Map();
