@@ -30,7 +30,9 @@ const P = nx.forSchema(schema);
 const SLOT_RULES = [
   { p: "band", m: 6, k: ["From", "Colour", "Label"], o: [["bandThresholds", "list"], ["bandColours", "listAll:Colour,x"], ["bandLabels", "listAll:Label,x"]] },
   { p: "rowOrder", m: 12, k: ["Value"], o: [["rowOrder", "list"]] },
-  { p: "columnOrder", m: 12, k: ["Value"], o: [["columnOrder", "list"]] }
+  { p: "columnOrder", m: 12, k: ["Value"], o: [["columnOrder", "list"]] },
+  { p: "colour", m: 8, k: ["Value", "Colour"], o: [["colourMap", "map:Colour"]] },
+  { p: "colourOrder", m: 8, k: ["Value"], o: [["colourOrder", "list"]] }
 ];
 
 const SEP = "\u0001", OTHER = "\u0002other", BLANK = "\u0003blank", STEPS = 20;
@@ -521,6 +523,48 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
       };
       const colourOf = makeScale(scaleCfg);
 
+      // ---------- colour by status, or a scale of its own for each row or column ----------
+      // colourField: cell colour is the colour of one status among the cell's rows (the worst, or the latest
+      // by date), taken from colourMap (Value=colour, best first); the number in the cell is unchanged.
+      // scaleScope row or column: each cell is placed between the smallest and largest cell of its own row or
+      // column (matrix layout, sequential and diverging scales), so rows in different units each use the
+      // whole colour range.
+      const statusField = F("colourField"), statusOn = !!statusField;
+      const cmap = String(F("colourMap")).split(",").map(x => x.trim()).filter(Boolean).map(x => { const k = x.indexOf("="); return k < 0 ? null : { name: x.slice(0, k).trim(), role: role(x.slice(k + 1).trim(), "neutral") }; }).filter(x => x && x.name);
+      const roleOfStatus = {}; cmap.forEach(x => { roleOfStatus[norm(x.name)] = x.role; });
+      const worstFirst = (P.list(s, "colourOrder").length ? P.list(s, "colourOrder") : cmap.map(x => x.name).reverse()).map(norm);
+      const statusRank = name => { const i = worstFirst.indexOf(norm(name)); return i < 0 ? Infinity : i; };
+      const pickLatest = F("colourPick") === "latest";
+      const dateFieldFor = F("colourDateField") || (layout === "calendar" ? F("dateField") : layout === "cohort" ? F("eventDateField") : (F("columnBucket") || "none") !== "none" ? F("columnField") : (F("rowBucket") || "none") !== "none" ? F("rowField") : "");
+      const NO_STATUS = "nx-ht-s-neutral-5";
+      let sawNoStatus = false;
+      if (statusOn) cells.forEach(x => {
+        if (x.state !== "data") return;
+        let best = null;
+        x.rows.forEach((r, i) => {
+          const raw = r[statusField], name = raw == null ? "" : String(raw).trim(); if (name === "") return;
+          const rk = statusRank(name);
+          if (pickLatest) { const d = dateFieldFor ? nx.toDay(r[dateFieldFor]) : null, tm = d ? d.getTime() : -Infinity; if (!best || tm >= best.tm) best = { name, tm, rk }; }
+          else if (!best || rk < best.rk) best = { name, rk };
+        });
+        x.status = best ? best.name : "";
+        x.statusCls = best && roleOfStatus[norm(best.name)] ? "nx-ht-s-" + roleOfStatus[norm(best.name)] + "-" + STEPS : NO_STATUS;
+        if (x.statusCls === NO_STATUS) sawNoStatus = true;
+      });
+      const scopeProp = F("scaleScope") === "row" ? "row" : F("scaleScope") === "column" ? "column" : "all";
+      const scope = layout === "matrix" && scale !== "bands" && !statusOn ? scopeProp : "all";
+      const scopeScales = {};
+      if (scope !== "all") {
+        const groups = {};
+        G.body.forEach((rw, i) => rw.forEach((x, j) => { if (x && x.num != null && isFinite(x.num)) (groups[scope === "row" ? i : j] = groups[scope === "row" ? i : j] || []).push(x.num); }));
+        Object.keys(groups).forEach(k => {
+          let a = Math.min.apply(null, groups[k]), b = Math.max.apply(null, groups[k]);
+          if (a === b) { a -= 1; b += 1; } // one value (or all the same) in the line: the middle of the colours
+          scopeScales[k] = makeScale(Object.assign({}, scaleCfg, { min: a, max: b, midpoint: null }));
+        });
+      }
+      const cellColour = (x, gi, gj) => statusOn && x.statusCls ? x.statusCls : scope !== "all" && scopeScales[scope === "row" ? gi : gj] ? scopeScales[scope === "row" ? gi : gj](x.num) : colourOf(x.num);
+
       // ---------- grid ----------
       // Sizes: wide enough for the longest word in a heading, so words never break mid-word.
       const compact = P.bool(s, "compact");
@@ -559,8 +603,8 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
         const vars = cellVars(x);
         return h("div", { key, class: "nx-ht-cellwrap", styles: pos(gr, gc) }, [h("button", {
           key: "b", id: domId(gi, gj), type: "button",
-          class: (x.total ? "nx-ht-total" : "nx-ht-cell " + colourOf(x.num)) + (sel ? " nx-ht-sel" : "") + (hot ? " nx-ht-hot" : ""),
-          "aria-label": P.txt(s, "textCellLabel", vars), "aria-pressed": sel ? "true" : "false", tabindex: tabStop === x.id ? "0" : "-1", styles: fs,
+          class: (x.total ? "nx-ht-total" : "nx-ht-cell " + cellColour(x, gi, gj)) + (sel ? " nx-ht-sel" : "") + (hot ? " nx-ht-hot" : ""),
+          "aria-label": P.txt(s, "textCellLabel", vars) + (x.status ? ", " + P.txt(s, "textTipStatus", { status: x.status }) : ""), "aria-pressed": sel ? "true" : "false", tabindex: tabStop === x.id ? "0" : "-1", styles: fs,
           onclick: () => choose(x.id),
           onkeydown: e => keyNav(e, x.id),
           onmouseenter: e => showTip(x.id, e.currentTarget), onmouseleave: () => hideTip(x.id), onfocus: e => { st.focus = x.id; showTip(x.id, e.currentTarget); }, onblur: () => hideTip(x.id)
@@ -585,10 +629,20 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
       const out = [header, scroller];
 
       // ---------- legend and notes ----------
-      if (P.bool(s, "showLegend") && nums.length) {
+      if (P.bool(s, "showLegend") && (nums.length || (statusOn && cells.length))) {
         const fmtScale = v => G.pctScale ? pctText(v) : money(v);
         const lg = [];
-        if (scale === "bands" && bands.length) {
+        if (statusOn) {
+          cmap.forEach((m, i) => lg.push(h("span", { key: "lg" + i, class: "nx-ht-lg" }, [
+            h("span", { key: "sw", class: "nx-ht-sw nx-ht-s-" + m.role + "-" + STEPS, "aria-hidden": "true" }, []), h("span", { key: "t" }, [m.name])
+          ])));
+          if (sawNoStatus) lg.push(h("span", { key: "lgno", class: "nx-ht-lg" }, [h("span", { key: "sw", class: "nx-ht-sw " + NO_STATUS, "aria-hidden": "true" }, []), h("span", { key: "t" }, [P.txt(s, "textNoStatus")])]));
+        } else if (scope !== "all") {
+          const unit = makeScale(Object.assign({}, scaleCfg, { min: 0, max: 1, midpoint: null }));
+          const steps = [];
+          for (let i = 0; i <= STEPS; i++) steps.push(h("span", { key: "st" + i, class: "nx-ht-step " + unit(i / STEPS), "aria-hidden": "true" }, []));
+          lg.push(h("span", { key: "ramp", class: "nx-ht-ramp" }, [h("span", { key: "sc" }, [P.txt(s, scope === "row" ? "textScaledRow" : "textScaledColumn")]), h("span", { key: "lo" }, [P.txt(s, "textScaleLow")]), h("span", { key: "bar", class: "nx-ht-rampbar" }, steps), h("span", { key: "hi" }, [P.txt(s, "textScaleHigh")])]));
+        } else if (scale === "bands" && bands.length) {
           bands.forEach((b, i) => {
             const next = bands[i + 1];
             let range;
@@ -646,6 +700,7 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
         out.push(h("div", { key: "tip", role: "tooltip", class: "nx-ht-tip", styles: { left: Math.round(st.tip.x) + "px", top: Math.round(below ? st.tip.bottom + 6 : st.tip.top - 6) + "px", transform: below ? "translateX(-50%)" : "translate(-50%, -100%)" } }, [
           h("div", { key: "t1", class: "nx-ht-tip1" }, [P.txt(s, "textTipTitle", cellVars(tipCell))]),
           tipCell.valText ? h("div", { key: "t2" }, [P.txt(s, "textTipValue", { measure: tipCell.measure, value: tipCell.valText })]) : null,
+          tipCell.status ? h("div", { key: "t2s" }, [P.txt(s, "textTipStatus", { status: tipCell.status })]) : null,
           h("div", { key: "t3" }, [P.txt(s, "textTipRows", { n: tipCell.n, noun: noun(tipCell.n) })])
         ]));
       }
@@ -654,7 +709,7 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
       // ---------- helpers that need the render's values ----------
       function cellVars(x) {
         const cell = [x.rowL, x.colL].filter(Boolean).join(", ");
-        return { cell, row: x.rowL, column: x.colL, value: x.valText || x.text, n: x.n, noun: noun(x.n) };
+        return { cell, row: x.rowL, column: x.colL, value: x.valText || x.text, n: x.n, noun: noun(x.n), status: x.status || "" };
       }
       function showTip(id, el) {
         if (st.tip && st.tip.id === id) return;

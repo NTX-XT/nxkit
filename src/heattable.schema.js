@@ -10,7 +10,9 @@
 //   calendar  a GitHub style calendar: weeks across, weekdays down, one cell per day.
 // The scale is sequential (one colour, light to strong), diverging (low, middle and
 // high colours around a midpoint) or bands (thresholds with a colour each, like risk
-// ratings). Select a cell to list its rows underneath, or to filter another model on
+// ratings). Each row or column can have a scale of its own (rows in different units), or cells
+// can be coloured by a status field (Green, Amber, Red) while still showing their number.
+// Select a cell to list its rows underneath, or to filter another model on
 // the page. Every word shown is a property. Placeholders are listed on each text property.
 
 const DATA = "Data", COHORT = "Cohort layout", CALENDAR = "Calendar layout", SCALE = "Colour scale", ORDER = "Order and limits", DISPLAY = "Display", BEHAVIOUR = "Behaviour", TEXT = "Text";
@@ -102,6 +104,23 @@ let schema = {
       type: "picklist", category: SCALE, label: "Colour cells by", default: "value",
       options: [{ value: "value", label: "The cell value" }, { value: "shown", label: "The number shown (for example the percent of row)" }]
     },
+    scaleScope: {
+      type: "picklist", category: SCALE, label: "Matrix: colour each cell against", default: "all",
+      options: [{ value: "all", label: "Every cell (one scale for the whole grid)" }, { value: "row", label: "Its own row (each row uses the whole colour range: for rows in different units)" }, { value: "column", label: "Its own column" }]
+    },
+    colourField: { type: "field", category: SCALE, label: "Colour by this status field instead of the value (optional, for example Green / Amber / Red; the cell still shows its number)", default: "" },
+    ...slots("colour", 8, "Colour scale", [
+      ["Value", { type: "string", label: "Status colours: status {n} (list from best to worst)" }],
+      ["Colour", { type: "picklist", label: "Status colours: status {n} colour", options: [{ value: "", label: "Default (neutral)" }].concat(ROLES) }]
+    ]),
+    colourMap: { showInBuilder: false, type: "string", category: SCALE, label: "Status colours, for example Green=success, Amber=warning, Red=error", default: "" },
+    colourPick: {
+      type: "picklist", category: SCALE, label: "When a cell holds several statuses, colour it by", default: "worst",
+      options: [{ value: "worst", label: "The worst status" }, { value: "latest", label: "The latest status (by the date below)" }]
+    },
+    ...slots("colourOrder", 8, "Colour scale", [["Value", { type: "string", label: "Worst first: status {n} (optional; blank = the status colours reversed)" }]]),
+    colourOrder: { showInBuilder: false, type: "string", category: SCALE, label: "Statuses from worst to best, comma separated", default: "" },
+    colourDateField: { type: "field", category: SCALE, label: "Date field for the latest status (blank = the column or row field that is grouped by date, else the last row)", default: "" },
 
     // ---- Order and limits ----
     rowSort: { type: "picklist", category: ORDER, label: "Row order", default: "alpha", options: SORTS },
@@ -166,6 +185,12 @@ let schema = {
     textPercent: { type: "string", category: TEXT, label: "Percent ({n})", default: "{n}%" },
     textWeekOf: { type: "string", category: TEXT, label: "Week heading in full ({date})", default: "Week of {date}" },
     textQuarter: { type: "string", category: TEXT, label: "Quarter heading ({n}, {year})", default: "Q{n} {year}" },
+    textScaledRow: { type: "string", category: TEXT, label: "Legend: each row has its own scale", default: "Scaled per row" },
+    textScaledColumn: { type: "string", category: TEXT, label: "Legend: each column has its own scale", default: "Scaled per column" },
+    textScaleLow: { type: "string", category: TEXT, label: "Legend: low end of a row or column scale", default: "Low" },
+    textScaleHigh: { type: "string", category: TEXT, label: "Legend: high end of a row or column scale", default: "High" },
+    textNoStatus: { type: "string", category: TEXT, label: "Legend: cells with no status", default: "No status" },
+    textTipStatus: { type: "string", category: TEXT, label: "Tooltip and accessible name: status ({status})", default: "Status: {status}" },
     textBandLast: { type: "string", category: TEXT, label: "Legend: last band ({a})", default: "{a}+" },
     textBandRange: { type: "string", category: TEXT, label: "Legend: whole number band ({a} to {b})", default: "{a}-{b}" },
     textBandRangeOpen: { type: "string", category: TEXT, label: "Legend: band with decimals ({a}, {b})", default: "{a} to under {b}" },
