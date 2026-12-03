@@ -35,3 +35,4 @@ skuidRequire("share.js");
 skuidRequire("gallery.js");
 skuidRequire("heatmap.js");
 skuidRequire("heattable.js");
+skuidRequire("treemap.js");

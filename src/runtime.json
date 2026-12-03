@@ -113,6 +113,10 @@
     {
       "id": "heattable",
       "label": "NX Kit - Heat table"
+      },
+      {
+      "id": "treemap",
+      "label": "NX Kit - Treemap"
     }
   ],
   "js": [
@@ -208,7 +212,8 @@
       "path": "heatmap.schema.js"
     },
     {
-      "path": "heattable.schema.js"
+      "path": "heattable.schema.js",
+      "path": "treemap.schema.js"
     }
   ],
   "styles": [
@@ -294,7 +299,8 @@
       "path": "heatmap.styles.js"
     },
     {
-      "path": "heattable.styles.js"
+      "path": "heattable.styles.js",
+      "path": "treemap.styles.js"
     }
   ],
   "css": []
