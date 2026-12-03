@@ -369,7 +369,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
           kids.push(h("div", { key: "f" + it.id, class: "nx-tm-gf", "aria-hidden": "true", styles: { left: px(it.x), top: px(it.y), width: px(it.w), height: px(it.h) } }, []));
           const hdr = it.node.level === 1 ? "nx-tm-gh" : "nx-tm-gh nx-tm-gh2";
           const showTotal = P.bool(s, "showTotals") && it.w >= 120, showName = it.w >= 44;
-          const dot = P.bool(s, "showGroupColour") && colF && !pt.none ? h("span", { key: "d", class: "nx-tm-gd " + pt.cls, styles: pt.style || undefined, "aria-hidden": "true" }, []) : null;
+          const dot = P.bool(s, "showGroupColour") && colF && !pt.none ? h("span", { key: "d", class: "nx-tm-gd " + pt.cls, styles: pt.style || {}, "aria-hidden": "true" }, []) : null;
           const btn = {
             key: "h" + it.id, type: "button", class: hdr + animClass + (st.ring === it.id ? " nx-tm-focus" : ""), "data-nxtm": it.id, tabindex: st.active === it.id ? "0" : "-1",
             "aria-label": aria("textGroupLabel"), onclick: e => zoomInto(n, e), styles: { left: px(it.x), top: px(it.y), width: px(it.w), height: px(it.hh) }
@@ -438,7 +438,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
       // ---- legend and notes ----
       if (P.bool(s, "showLegend") && colF) {
         const lg = [h("span", { key: "cap", class: "nx-tm-lgcap" }, [colourLabel])];
-        const sw = (key, cls, style, label) => h("span", { key, class: "nx-tm-lg" }, [h("span", { key: "sw", class: "nx-tm-sw " + cls, styles: style || undefined, "aria-hidden": "true" }, []), h("span", { key: "t" }, [label])]);
+        const sw = (key, cls, style, label) => h("span", { key, class: "nx-tm-lg" }, [h("span", { key: "sw", class: "nx-tm-sw " + cls, styles: style || {}, "aria-hidden": "true" }, []), h("span", { key: "t" }, [label])]);
         if (mode === "bands") {
           bands.forEach((b, i) => {
             const a = roleAttr(b.colour), next = bands[i + 1];
@@ -483,7 +483,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
             const rowPaint = colF && leafMode === "rows" ? pt : null;
             return h("li", { key: "r" + k, class: "nx-tm-item" }, [
               h("span", { key: "t", class: "nx-tm-itemtitle" }, [t2]),
-              rowPaint ? h("span", { key: "s", class: "nx-tm-badge " + rowPaint.cls, styles: rowPaint.style || undefined }, [rowPaint.text]) : null
+              rowPaint ? h("span", { key: "s", class: "nx-tm-badge " + rowPaint.cls, styles: rowPaint.style || {} }, [rowPaint.text]) : null
             ]);
           });
           if (rows.length > max) items2.push(h("li", { key: "more", class: "nx-tm-more" }, [P.txt(s, "textMore", { n: rows.length - max })]));
