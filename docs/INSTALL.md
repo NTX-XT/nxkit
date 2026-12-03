@@ -64,7 +64,7 @@ The solution package brings the eleven sample tables but not their rows (or file
 
 1. Open any page in the page composer (or create a blank one).
 2. Open the Components pane and type *Kanban* in the search box.
-3. Kanban board should appear under **Custom Components**. All 25 NX Kit components are listed there by name.
+3. Kanban board should appear under **Custom Components**. All 27 NX Kit components are listed there by name.
 4. Drag it onto the page. It shows a setup message until you choose a Records model; that's expected.
 
 ## Add a component to a page

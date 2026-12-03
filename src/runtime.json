@@ -105,6 +105,10 @@
     {
       "id": "gallery",
       "label": "NX Kit - File gallery"
+    },
+    {
+      "id": "heatmap",
+      "label": "NX Kit - Risk heat map"
     }
   ],
   "js": [
@@ -195,6 +199,9 @@
     },
     {
       "path": "gallery.schema.js"
+    },
+    {
+      "path": "heatmap.schema.js"
     }
   ],
   "styles": [
@@ -275,6 +282,9 @@
     },
     {
       "path": "gallery.styles.js"
+    },
+    {
+      "path": "heatmap.styles.js"
     }
   ],
   "css": []

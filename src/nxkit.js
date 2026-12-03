@@ -33,3 +33,4 @@ skuidRequire("progress.js");
 skuidRequire("docfill.js");
 skuidRequire("share.js");
 skuidRequire("gallery.js");
+skuidRequire("heatmap.js");

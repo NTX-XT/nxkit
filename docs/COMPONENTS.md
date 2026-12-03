@@ -30,6 +30,7 @@ Generated from each component's schema (`src/<component>.schema.js`), so it matc
 - [Fill from a document](#nx-kit-fill-from-a-document) `<nxkit__docfill>`
 - [Share access](#nx-kit-share-access) `<nxkit__share>`
 - [File gallery](#nx-kit-file-gallery) `<nxkit__gallery>`
+- [Risk heat map](#nx-kit-risk-heat-map) `<nxkit__heatmap>`
 
 ## NX Kit - Workflow task panel
 
@@ -1853,4 +1854,91 @@ NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (
 | Error ({error}) | `textError` | string | `Something went wrong: {error}` |  |
 | File field not available | `textNoFileSupport` | string | `File gallery: the file field needs Nintex Apps 17.14.2 or later and a Tables file column.` |  |
 | Setup message | `textNoModel` | string | `File gallery: choose a model and its file field in the component's properties.` |  |
+
+
+## NX Kit - Risk heat map
+
+XML tag: `<nxkit__heatmap/>`
+
+NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 unless you change it) that counts the rows of any page model in each cell, for risk registers and any other scored records (CAPA, safety observations, audit findings). Each cell is coloured by its rating band, from score = likelihood x impact. Select a cell to list its rows underneath, or to filter another model on the page (a table of the same records) to just those rows. An optional second pair of fields adds an Inherent / Residual style toggle. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to count (one row per risk)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to count (one row per risk) | `model` | model |  | Required |
+| Likelihood field (whole number, 1 to the matrix size) | `likelihoodField` | field |  |  |
+| Impact field (whole number, 1 to the matrix size) | `impactField` | field |  |  |
+| Second view: likelihood field (optional, for example residual) | `likelihood2Field` | field |  |  |
+| Second view: impact field (optional, set both to show the toggle) | `impact2Field` | field |  |  |
+| Title field for the list of rows (optional) | `titleField` | field |  |  |
+
+### Rating bands
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Critical from score (likelihood x impact) | `criticalFrom` | number | `16` |  |
+| Critical colour | `criticalColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `error` |  |
+| High from score | `highFrom` | number | `10` |  |
+| High colour | `highColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `orange` |  |
+| Medium from score (anything lower is Low) | `mediumFrom` | number | `5` |  |
+| Medium colour | `mediumColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `warning` |  |
+| Low colour | `lowColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a cell is selected (optional, instead of the list underneath) | `targetModel` | model |  |  |
+| Filtered model: its likelihood field name (blank = same name) | `targetLikelihoodField` | string |  |  |
+| Filtered model: its impact field name (blank = same name) | `targetImpactField` | string |  |  |
+| Filtered model: its second-view likelihood field name (blank = same name) | `targetLikelihood2Field` | string |  |  |
+| Filtered model: its second-view impact field name (blank = same name) | `targetImpact2Field` | string |  |  |
+| Most rows to list under the matrix | `listMax` | number | `25` |  |
+| Publish this event when a cell is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Matrix size (2 to 10 levels each way) | `size` | number | `5` |  |
+| Cell width (px) | `cellSize` | number | `60` |  |
+| Vertical axis title | `likelihoodTitle` | string | `Likelihood` |  |
+| Horizontal axis title | `impactTitle` | string | `Impact` |  |
+| Likelihood level names, lowest first (comma separated, optional) | `likelihoodLabels` | string |  |  |
+| Impact level names, lowest first (comma separated, optional) | `impactLabels` | string |  |  |
+| Show the rating legend | `showLegend` | boolean | `true` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Toggle: first view | `textView1` | string | `Inherent` |  |
+| Toggle: second view | `textView2` | string | `Residual` |  |
+| Toggle: accessible name | `textViewGroup` | string | `Rating view` |  |
+| Rating name: critical | `textCritical` | string | `Critical` |  |
+| Rating name: high | `textHigh` | string | `High` |  |
+| Rating name: medium | `textMedium` | string | `Medium` |  |
+| Rating name: low | `textLow` | string | `Low` |  |
+| One row is called | `textSingular` | string | `risk` |  |
+| Several rows are called | `textPlural` | string | `risks` |  |
+| Matrix accessible name (when there is no heading) | `textMatrix` | string | `Risk heat map` |  |
+| Cell accessible name ({likelihood}, {l}, {impact}, {i}, {rating}, {count}, {noun}) | `textCellLabel` | string | `{likelihood} {l}, {impact} {i}, {rating}, {count} {noun}` |  |
+| Tooltip: score line ({score}, {rating}) | `textTipScore` | string | `Score {score}: {rating}` |  |
+| Tooltip: count line ({count}, {noun}) | `textTipCount` | string | `{count} {noun}` |  |
+| Selected cell heading ({likelihood}, {l}, {impact}, {i}, {count}, {noun}) | `textSelected` | string | `{likelihood} {l}, {impact} {i}: {count} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {count} {noun} in the table: {likelihood} {l}, {impact} {i}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing in the selected cell | `textNone` | string | `Nothing in this cell.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| Rows left out of the matrix ({count}, {noun}) | `textUnscored` | string | `{count} not scored` |  |
+| No rows in the model | `textEmpty` | string | `No risks to show yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Risk heat map: choose a model in the component's properties.` |  |
+| Setup message: fields missing | `textNeedField` | string | `Risk heat map: choose the likelihood and impact fields.` |  |
 

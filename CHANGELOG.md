@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0 (unreleased)
+
+- New component: **Risk heat map** (`nxkit__heatmap`). A likelihood by impact matrix (5 by 5 by default, 2 to 10 levels) that counts the rows of a model in each cell, for risk registers and any scored records (CAPA, safety, audit findings). Likelihood runs up the side with the highest at the top; impact runs across. Cells are coloured by rating from score = likelihood x impact (Critical from 16, High from 10, Medium from 5, otherwise Low; thresholds, names and colours are properties), with a legend, axis titles and optional level names. Hover or focus a cell for its score, rating and count; each cell is a button with a full accessible name (for example "Likelihood 4, Impact 5, Critical, 3 risks"). Select a cell to list its rows underneath (title field and score) with a Clear link, or set a model to filter and a table on the page shows only those rows. An optional second pair of fields adds an Inherent / Residual toggle. No showcase page yet: the showcase solution is unchanged (still 0.7.0).
+- Docs: the README, install guide and component reference now cover 27 components.
+
 ## 0.7.0 (2026-11-30)
 
 - New component: **File gallery** (`nxkit__gallery`). The files in a Tables file field as thumbnails or a list, with a preview for images, PDFs and text (previous and next, download, open in a new tab). Record mode adds files by drag and drop or a file picker and removes them with a confirm; it can save the record each time. Library mode shows one card per row (title, description, category, date and its files) with a search box and category chips, for a help centre, policy library or template store.

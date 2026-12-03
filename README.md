@@ -1,8 +1,8 @@
 # NX Kit for Nintex Apps
 
-26 drag-and-drop components for Nintex Apps pages, packaged as one component pack. You drop them onto a page in the composer and set them up in the properties panel. No page code.
+27 drag-and-drop components for Nintex Apps pages, packaged as one component pack. You drop them onto a page in the composer and set them up in the properties panel. No page code.
 
-They cover the things presales and builders keep hand-coding with inline JavaScript: workflow tasks completed inside the app, process maps, kanban boards, KPI tiles and trend charts, timelines, roadmaps, calendars, maps, signature pads, barcode scanning and more.
+They cover the things presales and builders keep hand-coding with inline JavaScript: workflow tasks completed inside the app, process maps, kanban boards, KPI tiles and trend charts, risk heat maps, timelines, roadmaps, calendars, maps, signature pads, barcode scanning and more.
 
 > **Status: beta, field-built.** NX Kit was built by the Nintex partner team for demos and proofs of concept. It isn't a supported Nintex product. Test it in your own tenant before you show it to a customer, and raise problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).
 
@@ -27,7 +27,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 
 | File | What it is | Needed? |
 | --- | --- | --- |
-| `nxkit.zip` | The component pack: all 26 components. Keep this exact file name (see below) | Yes |
+| `nxkit.zip` | The component pack: all 27 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
 | `nxkit-showcase-v0.7.0.zip` | Solution package: the NX Kit showcase app, eleven sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
@@ -53,7 +53,7 @@ The pack has no references to any particular tenant. Components read data throug
 
 ## Components
 
-All 26 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each.
+All 27 components. In the composer they're under **Custom Components**; search by name. Every property of each one is in the [component reference](docs/COMPONENTS.md), and the showcase app has a live example of each (Risk heat map has none yet).
 
 ### Work and tasks
 
@@ -73,6 +73,7 @@ All 26 components. In the composer they're under **Custom Components**; search b
 | [KPI tile](docs/COMPONENTS.md#nx-kit-kpi-tile) | One number from a model: all, open, overdue, due soon, or opened or closed in the last N days, counted or summed, with the change on the previous period and a target colour. | `nxkit__kpi` |
 | [Trend chart](docs/COMPONENTS.md#nx-kit-trend-chart) | Line or bar chart of counts or sums by week, month or quarter: one series, two (for example opened against closed), or one split by a field. | `nxkit__trend` |
 | [Chip filter](docs/COMPONENTS.md#nx-kit-chip-filter) | Clickable chips with row counts, one per value of a field (site, status, owner), that filter a model and up to four more, so tiles, charts and lists change together. | `nxkit__chips` |
+| [Risk heat map](docs/COMPONENTS.md#nx-kit-risk-heat-map) | A likelihood by impact matrix (5 by 5 by default) that counts a model's rows in each cell, coloured by rating (critical, high, medium, low). Select a cell to list its rows or filter a table on the page. Optional inherent / residual toggle. | `nxkit__heatmap` |
 | [Timeline](docs/COMPONENTS.md#nx-kit-timeline) | Workflow and task history, or any dated records, in five layouts: vertical rail, alternating, cards, compact list and horizontal strip. | `nxkit__timeline` |
 | [Roadmap](docs/COMPONENTS.md#nx-kit-roadmap) | Roadmap by dates or by columns such as Now, Next, Later, with lanes, status colours and a today marker, plus a company history layout. Thirteen themes. | `nxkit__roadmap` |
 | [Calendar](docs/COMPONENTS.md#nx-kit-calendar) | Month, week, day and agenda views of dated records. Drag an event to reschedule it. | `nxkit__calendar` |
@@ -129,7 +130,7 @@ All three go through the platform's own file service, so there are no tokens or 
 
 ## Outside services
 
-Four components load code or data from the internet at run time. A customer network that blocks these hosts will stop those four components working; the other 21 need nothing outside the tenant.
+Four components load code or data from the internet at run time. A customer network that blocks these hosts will stop those four components working; the other 23 need nothing outside the tenant.
 
 | Component | Loads from |
 | --- | --- |
