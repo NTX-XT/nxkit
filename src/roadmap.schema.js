@@ -7,13 +7,19 @@
 //   down; items span from their start to their end period; today is marked.
 // - History: a line across the middle, a big year or period label at each
 //   milestone, cards alternating above and below, optional images.
+// - Gantt: one row per item with a task list on the left, grouped under lane
+//   headers, bars from start to end on a day, week, month or quarter scale,
+//   progress, milestones, planned (baseline) dates and finish-to-start
+//   dependency arrows. Gantt charts read best with 15 to 18 tasks; with more,
+//   groups start collapsed and the chart scrolls.
 // Status maps to a colour and an icon by property. Themes change the shapes
 // (chevrons, pills, Gantt bars, metro line, badges...); the palette is the
 // page's design system by default, or a built-in set for a slide that needs
 // to stand apart.
 // Placeholders: period labels take {q} {h} {mmm} {yyyy} {yy}.
 
-const DATA = "Data", THEME = "Theme", STATUS = "Status colours", DISPLAY = "Display", PERIODS = "Periods", TEXT = "Text";
+const DATA = "Data", THEME = "Theme", STATUS = "Status colours", DISPLAY = "Display", PERIODS = "Periods", TEXT = "Text", GANTT = "Gantt", BEHAVIOUR = "Behaviour";
+const isGantt = x => x.attr("layout") === "gantt";
 
 // Numbered slots (NX Kit property standard): a list or a value map is entered one row at a
 // time. The next row appears in the composer once the row before it is filled in, so no
@@ -45,6 +51,13 @@ let schema = {
     ownerField: { type: "field", category: DATA, label: "Owner field (optional)", default: "" },
     imageField: { type: "field", category: DATA, label: "Image URL field (optional, history layout)", default: "" },
     linkField: { type: "field", category: DATA, label: "Link field (optional, makes the title a link)", default: "" },
+    progressField: { type: "field", category: DATA, label: "Gantt: percent complete field (optional, 0 to 100, or 0 to 1)", default: "" },
+    milestoneField: { type: "field", category: DATA, label: "Gantt: milestone field (optional, a yes or true value draws a diamond; items with no end date, or ending the day they start, are milestones too)", default: "" },
+    keyField: { type: "field", category: DATA, label: "Gantt: key field that dependencies and parents refer to (optional, blank = title field)", default: "" },
+    dependsOnField: { type: "field", category: DATA, label: "Gantt: depends on field (optional, the key of the item that must finish first; several separated by semicolons)", default: "" },
+    parentField: { type: "field", category: DATA, label: "Gantt: parent field (optional, the key of a parent item; the item is indented under it)", default: "" },
+    plannedStartField: { type: "field", category: DATA, label: "Gantt: planned start field (optional, baseline drawn under the bar)", default: "" },
+    plannedEndField: { type: "field", category: DATA, label: "Gantt: planned end field (optional, baseline)", default: "" },
 
     // ---- Theme ----
     roadmapTheme: {
@@ -98,8 +111,10 @@ let schema = {
       type: "picklist", category: DISPLAY, label: "Layout", default: "roadmap",
       options: [
         { value: "roadmap", label: "Roadmap (periods across, lanes down)" },
-        { value: "history", label: "History (big labels, milestones either side of a line)" }
-      ]
+        { value: "history", label: "History (big labels, milestones either side of a line)" },
+        { value: "gantt", label: "Gantt (task list and bars, dependencies, progress)" }
+      ],
+      rebuildBuilderPropsOnChange: true
     },
     title: { type: "string", category: DISPLAY, label: "Heading (blank to hide)", default: "" },
     showDates: { type: "boolean", category: DISPLAY, label: "Roadmap: show dates on items", default: true },
@@ -109,7 +124,8 @@ let schema = {
     showIcons: { type: "boolean", category: DISPLAY, label: "History: show icons in the markers", default: true },
     showToday: { type: "boolean", category: DISPLAY, label: "Roadmap: mark today", default: true },
     columnMinWidth: { type: "string", category: DISPLAY, label: "Roadmap: column minimum width", default: "140px" },
-    ...slots("lane", 8, "Display", [["Value", { type: "string", label: "Lane {n} (in this order; none = as found)" }]]),
+    ...slots("lane", 8, "Display", [["Value", { type: "string", label: "Lane {n} (in this order; none = as found)" }], ["Colour", { type: "picklist", label: "Lane {n}: colour (Gantt coloured by lane)", options: NX_COLOURS }]]),
+    laneColours: { showInBuilder: false, type: "string", category: DISPLAY, label: "Gantt: colour per lane (Lane=primary|success|warning|error|neutral, comma separated)", default: "" },
     laneOrder: { showInBuilder: false, type: "string", category: DISPLAY, label: "Roadmap: lane order (comma separated, blank = as found)", default: "" },
     columnOrder: { type: "string", category: DISPLAY, label: "Roadmap: column order when columns come from a field", default: "Now, Next, Later" },
     historyLabel: {
@@ -128,6 +144,47 @@ let schema = {
     rangeFrom: { type: "date", category: PERIODS, label: "Roadmap starts (date, blank = earliest item)", default: "" },
     rangeTo: { type: "date", category: PERIODS, label: "Roadmap ends (date, blank = latest item)", default: "" },
 
+    // ---- Gantt ----
+    ganttScale: {
+      type: "picklist", category: GANTT, label: "Gantt: time scale", default: "auto", showInBuilderFunc: isGantt,
+      options: [{ value: "auto", label: "Automatic (days for a few weeks, weeks for a few months, months for a year or two)" }, { value: "day", label: "Days" }, { value: "week", label: "Weeks" }, { value: "month", label: "Months" }, { value: "quarter", label: "Quarters" }]
+    },
+    ganttColourBy: {
+      type: "picklist", category: GANTT, label: "Gantt: colour bars by", default: "status", showInBuilderFunc: isGantt,
+      options: [{ value: "status", label: "Status (status colours)" }, { value: "lane", label: "Lane (one colour per lane; four or five lanes read best)" }]
+    },
+    ganttGroups: { type: "boolean", category: GANTT, label: "Gantt: group items under lane headers (needs the lane field)", default: true, showInBuilderFunc: isGantt },
+    ganttOrder: {
+      type: "picklist", category: GANTT, label: "Gantt: order of items", default: "start", showInBuilderFunc: isGantt,
+      options: [{ value: "start", label: "By start date" }, { value: "model", label: "As the model returns them" }]
+    },
+    ganttCollapseAbove: { type: "number", category: GANTT, label: "Gantt: start with lanes collapsed (all but the first) above this many items (15 to 18 read best; 0 = never)", default: "18", showInBuilderFunc: isGantt },
+    maxHeight: { type: "number", category: GANTT, label: "Gantt: scroll vertically beyond this height in px (0 = never; headings stay in view)", default: "520", showInBuilderFunc: isGantt },
+    ganttListWidth: { type: "number", category: GANTT, label: "Gantt: task name column width in px", default: "220", showInBuilderFunc: isGantt },
+    listOwner: { type: "boolean", category: GANTT, label: "Gantt: owner column in the task list (needs the owner field)", default: true, showInBuilderFunc: isGantt },
+    listDates: { type: "boolean", category: GANTT, label: "Gantt: start and end columns in the task list", default: false, showInBuilderFunc: isGantt },
+    listProgress: { type: "boolean", category: GANTT, label: "Gantt: percent complete column in the task list", default: false, showInBuilderFunc: isGantt },
+    ganttColumnWidth: { type: "number", category: GANTT, label: "Gantt: width of one day, week, month or quarter column in px (0 = automatic)", default: "0", showInBuilderFunc: isGantt },
+    ganttRowHeight: { type: "number", category: GANTT, label: "Gantt: row height in px", default: "36", showInBuilderFunc: isGantt },
+    ganttBarLabel: {
+      type: "picklist", category: GANTT, label: "Gantt: label after each bar", default: "progress", showInBuilderFunc: isGantt,
+      options: [{ value: "none", label: "None" }, { value: "progress", label: "Percent complete" }, { value: "title", label: "Title" }, { value: "both", label: "Title and percent complete" }]
+    },
+    showDependencies: { type: "boolean", category: GANTT, label: "Gantt: draw dependency arrows (needs the depends on field)", default: true, showInBuilderFunc: isGantt },
+    showBaseline: { type: "boolean", category: GANTT, label: "Gantt: draw planned dates under the bars (needs the planned fields)", default: true, showInBuilderFunc: isGantt },
+    showLegend: { type: "boolean", category: GANTT, label: "Gantt: show a legend", default: true, showInBuilderFunc: isGantt },
+    weekStart: {
+      type: "picklist", category: GANTT, label: "Gantt: weeks start on", default: "mon", showInBuilderFunc: isGantt,
+      options: [{ value: "mon", label: "Monday" }, { value: "sun", label: "Sunday" }]
+    },
+
+    // ---- Behaviour (Gantt) ----
+    targetModel: { type: "model", category: BEHAVIOUR, label: "Gantt: filter this model when an item is selected (optional)", default: "", showInBuilderFunc: isGantt },
+    targetValueField: { type: "field", category: BEHAVIOUR, label: "Gantt: filter by this field of the selected item (blank = key field)", default: "", showInBuilderFunc: isGantt },
+    targetField: { type: "string", category: BEHAVIOUR, label: "Gantt: the filtered model's field to match (blank = same name)", default: "", showInBuilderFunc: isGantt },
+    showSelected: { type: "boolean", category: BEHAVIOUR, label: "Gantt: show the selected item's details underneath", default: true, showInBuilderFunc: isGantt },
+    clickEvent: { type: "string", category: BEHAVIOUR, label: "Gantt: publish this event when an item is selected or cleared (optional)", default: "", showInBuilderFunc: isGantt },
+
     // ---- Text ----
     textMonth: { type: "string", category: TEXT, label: "Month label ({mmm} {yyyy} {yy})", default: "{mmm} {yyyy}" },
     textQuarter: { type: "string", category: TEXT, label: "Quarter label ({q} {yyyy} {yy})", default: "Q{q} {yyyy}" },
@@ -137,7 +194,37 @@ let schema = {
     textNoLane: { type: "string", category: TEXT, label: "Lane for items with no lane", default: "Other" },
     textEmpty: { type: "string", category: TEXT, label: "Nothing to show", default: "Nothing planned yet." },
     textNoModel: { type: "string", category: TEXT, label: "Setup message: no model", default: "Roadmap: choose an items model in the component's properties." },
-    textNoFields: { type: "string", category: TEXT, label: "Setup message: fields missing", default: "Roadmap: set the title and date fields." }
+    textNoFields: { type: "string", category: TEXT, label: "Setup message: fields missing", default: "Roadmap: set the title and date fields." },
+    textChart: { type: "string", category: TEXT, label: "Gantt: accessible name of the chart", default: "Gantt chart" },
+    textTaskHeader: { type: "string", category: TEXT, label: "Gantt: task list heading", default: "Task" },
+    textOwnerHeader: { type: "string", category: TEXT, label: "Gantt: owner column heading", default: "Owner" },
+    textStartHeader: { type: "string", category: TEXT, label: "Gantt: start column heading", default: "Start" },
+    textEndHeader: { type: "string", category: TEXT, label: "Gantt: end column heading", default: "End" },
+    textProgressHeader: { type: "string", category: TEXT, label: "Gantt: percent complete column heading", default: "Done" },
+    textDay: { type: "string", category: TEXT, label: "Gantt: day column label ({d} {ddd} {mmm})", default: "{d}" },
+    textWeek: { type: "string", category: TEXT, label: "Gantt: week column label, the week's first day ({d} {mmm})", default: "{d}" },
+    textMonthShort: { type: "string", category: TEXT, label: "Gantt: month column label under the quarter ({mmm} {yyyy} {yy})", default: "{mmm}" },
+    textQuarterShort: { type: "string", category: TEXT, label: "Gantt: quarter column label under the year ({q} {yyyy} {yy})", default: "Q{q}" },
+    textProgress: { type: "string", category: TEXT, label: "Gantt: percent complete ({n})", default: "{n}%" },
+    textDates: { type: "string", category: TEXT, label: "Gantt: dates of an item ({start} {end})", default: "{start} to {end}" },
+    textMilestone: { type: "string", category: TEXT, label: "Gantt: date of a milestone ({date})", default: "milestone, {date}" },
+    textComplete: { type: "string", category: TEXT, label: "Gantt: percent complete, spoken and in the tooltip ({n})", default: "{n}% complete" },
+    textDependsOn: { type: "string", category: TEXT, label: "Gantt: what an item depends on ({list})", default: "depends on {list}" },
+    textNeededBy: { type: "string", category: TEXT, label: "Gantt: what depends on an item ({list})", default: "needed by {list}" },
+    textLate: { type: "string", category: TEXT, label: "Gantt: an item that starts before what it depends on ends ({list})", default: "starts before {list} ends" },
+    textPlanned: { type: "string", category: TEXT, label: "Gantt: planned dates ({start} {end})", default: "planned {start} to {end}" },
+    textGroupLabel: { type: "string", category: TEXT, label: "Gantt: lane heading, spoken ({group} {n} {noun} {start} {end})", default: "{group}, {n} {noun}, {start} to {end}" },
+    textTask: { type: "string", category: TEXT, label: "Gantt: one item", default: "task" },
+    textTasks: { type: "string", category: TEXT, label: "Gantt: several items", default: "tasks" },
+    textOpenLink: { type: "string", category: TEXT, label: "Gantt: link beside an item ({title})", default: "Open {title}" },
+    textSelectedTask: { type: "string", category: TEXT, label: "Gantt: selected item heading ({title})", default: "{title}" },
+    textFilteredTask: { type: "string", category: TEXT, label: "Gantt: heading when another model is filtered ({title} {value})", default: "{title}: filtered to {value}" },
+    textClear: { type: "string", category: TEXT, label: "Gantt: clear link", default: "Clear" },
+    textLegendMilestone: { type: "string", category: TEXT, label: "Gantt: legend, milestone", default: "Milestone" },
+    textLegendBaseline: { type: "string", category: TEXT, label: "Gantt: legend, planned dates", default: "Planned" },
+    textLegendLate: { type: "string", category: TEXT, label: "Gantt: legend, starts before what it depends on ends", default: "Starts too early" },
+    textNoDates: { type: "string", category: TEXT, label: "Gantt: items with no start date ({n} {noun})", default: "{n} {noun} with no start date not shown." },
+    textError: { type: "string", category: TEXT, label: "Gantt: the other model couldn't be filtered", default: "Couldn't filter the other model." }
   },
   nodes: {},
   properties: { context: true, renderConditions: true, styles: true, styleVariantConditions: true }
