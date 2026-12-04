@@ -5,7 +5,7 @@
 // The version defaults to the first heading in CHANGELOG.md (for example "## 0.8.0 (unreleased)").
 // It writes dist/nxkit-all-files.zip, a flat zip (no folders) with:
 //   nxkit.zip                                  the component pack (dist/)
-//   nxkit-showcase-v<version>.zip              the showcase solution package (dist/)
+//   nxkit-showcase-v<major.minor>.<patch>.zip  the newest showcase solution package for this release (dist/)
 //   nintex-textura-design-system.json          design-system/*
 //   nxkit-share-access-connector-v*.json       connectors/*/ (the Xtension definitions)
 //   LICENSE
@@ -51,7 +51,12 @@ function addAll(dir, test, hint) {
 }
 
 add("dist/nxkit.zip", "Build it with: node build/build-pack.cjs");
-add("dist/nxkit-showcase-v" + version + ".zip", "Export the " + version + " showcase solution from the tenant and save it in dist/ with that name.");
+// The showcase package can move on a patch version without the pack (0.8.1 for pack 0.8.0, say),
+// so take the newest nxkit-showcase-v<major.minor>.<patch>.zip in dist/ for this release.
+const mm = version.split(".").slice(0, 2).join(".");
+const showcases = fs.readdirSync(dist).map(n => /^nxkit-showcase-v(\d+\.\d+)\.(\d+)\.zip$/.exec(n)).filter(m => m && m[1] === mm).sort((a, b) => +b[2] - +a[2]);
+if (!showcases.length) fail("missing dist/nxkit-showcase-v" + mm + ".x.zip. Export the showcase solution from the tenant and save it in dist/ with that name.");
+add("dist/" + showcases[0][0], "");
 addAll("design-system", n => n.endsWith(".json"));
 fs.readdirSync(path.join(root, "connectors"), { withFileTypes: true })
   .filter(e => e.isDirectory())

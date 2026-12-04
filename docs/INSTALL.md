@@ -41,7 +41,7 @@ Optional. The showcase is a home page, this guide and one docs page per componen
 
 1. Install the component pack and the Textura design system first.
 2. Open **Solutions** in the left menu and select **Import** (on a tenant with no solutions yet, it's the *Import an existing file* card).
-3. Choose `nxkit-showcase-v0.8.0.zip`, give the solution a name and select **Import**. It takes under a minute.
+3. Choose `nxkit-showcase-v0.8.1.zip`, give the solution a name and select **Import**. It takes under a minute.
 4. Open `https://<your tenant>.nintex.app/nx-kit` (Apps > NX Kit also gets you there) and load the sample data (next section).
 5. Optional, for the Action bar approval demo: open **Solutions > NX Kit showcase > Workflows**, open *NXKit TB - Request approval* and **Publish** it as Production. It arrives as a draft and needs no other setup.
 

@@ -31,7 +31,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 | --- | --- | --- |
 | `nxkit.zip` | The component pack: all 29 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
-| `nxkit-showcase-v0.8.0.zip` | Solution package: the NX Kit showcase app, thirteen sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
+| `nxkit-showcase-v0.8.1.zip` | Solution package: the NX Kit showcase app, thirteen sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
 | `nxkit-install-guide.pdf` | The install guide, [docs/INSTALL.md](docs/INSTALL.md), as a PDF to hand on | Handy |
 
@@ -141,16 +141,19 @@ Four components load code or data from the internet at run time. A customer netw
 | Map | MapLibre from `unpkg.com`, map tiles from `tile.openstreetmap.org` |
 | Address finder | Address search from `photon.komoot.io` (or LocationIQ, if you give it a key) |
 | Barcode scanner | ZXing from `unpkg.com` |
-| Fill from a document | PDF.js and Tesseract.js from `unpkg.com` |
+| Fill from a document | PDF.js and Tesseract.js from `unpkg.com`; for photos, the Tesseract engine from `unpkg.com` (`tesseract.js-core`) and its language data from `tessdata.projectnaptha.com` |
+
+The default library addresses are pinned to exact versions and carry [subresource integrity](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity) hashes, so a browser refuses a file that has been changed on the server. Every address is a property, so you can point a component at your own copy of a library instead (it then loads without a hash, from wherever you put it). PDF.js runs with `isEvalSupported` off.
 
 ## Repo layout
 
 | Folder | Contents |
 | --- | --- |
 | `src/` | Pack source: `runtime.json`, then `<component>.js`, `.schema.js` and `.styles.js` per component, `nxcommon.js` shared helpers, `nxkit.js` entry point |
-| `docs/` | Install and user guide, risk dashboard recipe, component reference, and the script that generates the reference from the schemas |
+| `docs/` | Install and user guide, risk dashboard recipe, component reference, the script that generates the reference from the schemas (`node docs/generate-reference.cjs src docs/COMPONENTS.md`), and `reviews/` with the code review reports |
 | `build/` | `build-pack.cjs`, which builds `dist/nxkit.zip` from `src/` (see below), `render-install-guide.cjs`, which renders the install guide PDF, and `release-files.cjs`, which assembles `nxkit-all-files.zip` |
 | `dist/` | Ready-to-import pack and showcase solution package |
+| `showcase/` | Showcase helpers: the sample file generator, the page layout standard ([LAYOUT.md](showcase/LAYOUT.md)) and the script that applied it |
 | `design-system/` | Nintex Textura design system |
 | `connectors/share-access/` | Xtension definition and icons for Share access |
 
