@@ -582,6 +582,7 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | Image URL field (optional, history layout) | `imageField` | field |  |  |
 | Link field (optional, makes the title a link) | `linkField` | field |  |  |
 | Gantt: percent complete field (optional, 0 to 100, or 0 to 1) | `progressField` | field |  |  |
+| Gantt: percent complete values run from | `progressScale` | choice: Work it out from the data (0 to 1 when every value is between 0 and 1), 0 to 1 (0.5 is half done), 0 to 100 (50 is half done) | `auto` |  |
 | Gantt: milestone field (optional, a yes or true value draws a diamond; items with no end date, or ending the day they start, are milestones too) | `milestoneField` | field |  |  |
 | Gantt: key field that dependencies and parents refer to (optional, blank = title field) | `keyField` | field |  |  |
 | Gantt: depends on field (optional, the key of the item that must finish first; several separated by semicolons) | `dependsOnField` | field |  |  |
