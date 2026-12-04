@@ -22,6 +22,12 @@ The showcase app (included) has a page per component with live sample data for a
 | **File gallery.** Files on a record with thumbnails and a preview, and a searchable help centre built from a table with a file column. | |
 | ![Risk heat map](docs/images/risk-heat-map.jpg) | ![Heat table and treemap](docs/images/heat-table-and-treemap.jpg) |
 | **Risk heat map.** A risk matrix with scores, an appetite line and group chips; the plot style shows each risk moving from inherent to residual. | **Heat table and treemap.** Site by category coloured by average residual score, and a treemap sized and coloured by residual score. |
+| ![Scoring table](docs/images/scoring-table.jpg) | ![2x2 matrix](docs/images/2x2-matrix.jpg) |
+| **Scoring table.** Vendors scored against weighted criteria with Harvey balls, a weighted score and a recommended option. | **2x2 matrix.** Improvement ideas by impact and effort, sized by value and coloured by lane, with Quick wins highlighted. |
+| ![Gantt chart](docs/images/gantt-chart.jpg) | ![Mekko chart](docs/images/mekko-chart.jpg) |
+| **Gantt chart.** The Roadmap's Gantt layout: workstreams, percent complete, dependency arrows, milestones and today. | **Mekko chart.** Request spend by site and category: column width is the site's share, segments the category mix. |
+| ![Waterfall chart](docs/images/waterfall-chart.jpg) | |
+| **Waterfall chart.** From total inherent to total residual risk score, one step per category. | |
 
 ## What's in a release
 
