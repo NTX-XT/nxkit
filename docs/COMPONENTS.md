@@ -634,8 +634,9 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | --- | --- | --- | --- | --- |
 | Period | `period` | choice: Month, Quarter, Half year, Year | `quarter` |  |
 | Financial year starts in month (1 = January); the year is named for the year it ends in | `fiscalYearStart` | number | `1` |  |
-| Roadmap starts (date, blank = earliest item) | `rangeFrom` | date |  |  |
-| Roadmap ends (date, blank = latest item) | `rangeTo` | date |  |  |
+| Time range | `rangeMode` | choice: From the earliest to the latest item, Between the two dates below | `items` |  |
+| Starts on | `rangeFrom` | date |  |  |
+| Ends on | `rangeTo` | date |  |  |
 
 ### Gantt
 

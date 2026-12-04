@@ -101,7 +101,8 @@ function roadmap(s, h, items, f) {
     items.forEach(e => { if (e.col && !seen.includes(e.col)) seen.push(e.col); });
     cols = seen.map(v => ({ key: "c-" + v, label: v }));
   } else {
-    const from = toTime(P.prop(s, "rangeFrom")), to = toTime(P.prop(s, "rangeTo"));
+    const fixedRange = P.prop(s, "rangeMode") === "dates";
+    const from = fixedRange ? toTime(P.prop(s, "rangeFrom")) : null, to = fixedRange ? toTime(P.prop(s, "rangeTo")) : null;
     const idx = []; items.forEach(e => { idx.push(periodIndex(e.d, period, fy)); if (e.end) idx.push(periodIndex(e.end, period, fy)); });
     first = from ? periodIndex(from, period, fy) : Math.min.apply(null, idx);
     let last = to ? periodIndex(to, period, fy) : Math.max.apply(null, idx);
@@ -312,7 +313,9 @@ function gantt(c, s, h, items, f) {
   // ---- time scale ----
   const dates = [];
   tasks.forEach(t => { dates.push(t.start, t.finish); if (t.ps) dates.push(t.ps, t.pe); });
-  let from = toTime(F("rangeFrom")), to = toTime(F("rangeTo"));
+  // Apps hands an unset date property over as today, so the dates count only when the range is fixed.
+  const fixedRange = F("rangeMode") === "dates";
+  let from = fixedRange ? toTime(F("rangeFrom")) : null, to = fixedRange ? toTime(F("rangeTo")) : null;
   const autoEnd = !to;
   if (!from) from = new Date(Math.min.apply(null, dates));
   if (!to) to = new Date(Math.max.apply(null, dates));

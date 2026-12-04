@@ -149,8 +149,13 @@ let schema = {
       options: [{ value: "month", label: "Month" }, { value: "quarter", label: "Quarter" }, { value: "half", label: "Half year" }, { value: "year", label: "Year" }]
     },
     fiscalYearStart: { type: "number", category: PERIODS, label: "Financial year starts in month (1 = January); the year is named for the year it ends in", default: "1" },
-    rangeFrom: { type: "date", category: PERIODS, label: "Roadmap starts (date, blank = earliest item)", default: "" },
-    rangeTo: { type: "date", category: PERIODS, label: "Roadmap ends (date, blank = latest item)", default: "" },
+    // Apps fills an unset date property with today, so the dates only apply when this says so.
+    rangeMode: {
+      type: "picklist", category: PERIODS, label: "Time range", default: "items", rebuildBuilderPropsOnChange: true,
+      options: [{ value: "items", label: "From the earliest to the latest item" }, { value: "dates", label: "Between the two dates below" }]
+    },
+    rangeFrom: { type: "date", category: PERIODS, label: "Starts on", default: "", showInBuilderFunc: x => x.attr("rangeMode") === "dates" },
+    rangeTo: { type: "date", category: PERIODS, label: "Ends on", default: "", showInBuilderFunc: x => x.attr("rangeMode") === "dates" },
 
     // ---- Gantt ----
     ganttScale: {
