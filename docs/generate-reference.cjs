@@ -33,7 +33,7 @@ for(const c of rt.components){
   }
   const bycat={};
   for(const [k,a,base] of rows){ const cat=a.category||'General'; (bycat[cat]=bycat[cat]||[]).push([k,a,base]); }
-  const anchor=c.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const anchor=c.label.toLowerCase().trim().replace(/[^a-z0-9 _-]/g,'').replace(/ /g,'-'); // GitHub heading slug
   toc.push(`- [${c.label.replace(/^NX Kit - /,'')}](#${anchor}) \`<nxkit__${c.id}>\``);
   let s=`## ${c.label}\n\nXML tag: \`<nxkit__${c.id}/>\`\n\n${head(raw)}\n\n`;
   const req=rows.filter(r=>r[1].required).map(r=>r[1].label||r[0]);

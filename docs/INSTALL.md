@@ -1,150 +1,196 @@
 # NX Kit install and user guide
 
-Version 0.9.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF.
+Version 0.9.0. Download the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest). The file `nxkit-all-files.zip` has all the files, and this guide as a PDF.
 
 ## Before you start
 
-- A Nintex Automation Cloud tenant with Nintex Apps.
-- An account that can open **Apps > Files** and see the **Component packs (Beta)** tab, and **Apps > Design Systems**. Tenant admins can.
-- The release files saved on your computer.
+You need these items:
 
-**Note:** Component packs are a Beta feature. If you don't see the Component packs tab under Apps > Files, it isn't turned on for your tenant yet.
+- A Nintex Automation Cloud tenant with Nintex Apps.
+- An account that can open **Apps > Files**, the **Component packs (Beta)** tab and **Apps > Design Systems**. Tenant admins can do this.
+- The release files on your computer.
+
+**Note:** Component packs are a Beta feature. If the Component packs tab does not show under **Apps > Files**, the feature is not enabled on your tenant.
 
 ## Install the component pack
 
-1. Sign in to your tenant and open **Apps**, then **Files** in the left menu.
-2. Choose the **Component packs (Beta)** tab.
-3. Select **Import** and choose `nxkit.zip`.
-4. Wait for the pack to appear in the list as `nxkit`, marked active.
+**Caution:** Keep the file name exactly `nxkit.zip`. Import accepts only letters, numbers, dashes and underscores. If the name has dots or spaces, Import does nothing and shows no error. For example, a second download can get the name `nxkit (1).zip`.
 
-**Keep the file name exactly `nxkit.zip`.** Import only accepts letters, numbers, dashes and underscores. A name with dots or spaces, such as `nxkit (1).zip` after a second download, makes Import quietly do nothing, with no error.
+1. Sign in to your tenant.
+2. Open **Apps**, then select **Files** in the left menu.
+3. Select the **Component packs (Beta)** tab.
+4. Select **Import** and select `nxkit.zip`.
+5. Make sure that the pack shows in the list as `nxkit`, marked active.
 
-That's all 36 components installed. They're available on every page in the tenant from now on.
+The 36 components are now installed. They are available on all pages in the tenant.
 
-**Note:** Don't open the pack in the code editor and Publish it. The editor rebuilds parts of the pack and can undo the setup that lists all 36 components in the composer. Change the source in this repo instead and import a new zip.
+**Caution:** Do not open the pack in the code editor and select Publish. The editor builds parts of the pack again. This can remove the configuration that shows all 36 components in the composer. To make a change, change the source in this repo and import a new zip.
 
 ## Install the Textura design system
 
-Optional. Skip it if your apps use their own design system; the components take their colours from whichever one the page uses.
+This procedure is optional. If your apps use their own design system, do not do it. The components use the colours of the design system on the page.
 
 1. Open **Apps**, then **Design Systems**.
-2. If the page is empty (no design systems yet), the Import menu isn't shown. Select **Create design system**, name it (for example *Starter*), leave the style it clones from as it is and select **Create**. Then go back to Design Systems.
-3. Select the menu (three dots) beside Create design system, then **Import**.
-4. Choose `nintex-textura-design-system.json`.
-5. On a page, choose **Nintex Textura** in the page's properties under Design system.
+2. If the page has no design systems, the Import menu does not show. In this case, select **Create design system** and type a name, for example *Starter*. Do not change the style that it clones from. Select **Create**, then go back to Design Systems.
+3. Select the menu (three dots) beside **Create design system**, then select **Import**.
+4. Select `nintex-textura-design-system.json`.
+5. On a page, open the page properties and select **Nintex Textura** under **Design system**.
 
-It includes a Vertical Navigation style called *Navy side menu*: the dark Textura side menu with the salmon highlight used by the showcase pages.
+The design system includes a Vertical Navigation style with the name *Navy side menu*. This is the dark Textura side menu with the salmon highlight that the showcase pages use.
 
 ## Install the showcase app
 
-Optional. The showcase is a home page, this guide and one docs page per component, each with a live example and its full property list. Version 0.9.0 adds nine pages under Data display: **Waterfall chart**, **Scoring table**, **2x2 matrix**, **Mekko chart**, **Funnel**, **Benchmark bars**, **Insight card**, **Trend chart** and **Gantt chart**. (0.8.0 added Risk heat map, Heat table and Treemap.)
+This procedure is optional. The showcase has a home page, this guide and one docs page for each component. Each docs page has a live example and the full property list.
 
-1. Install the component pack and the Textura design system first.
-2. Open **Solutions** in the left menu and select **Import** (on a tenant with no solutions yet, it's the *Import an existing file* card).
-3. Choose `nxkit-showcase-v0.9.2.zip`, give the solution a name and select **Import**. It takes under a minute.
-4. Open `https://<your tenant>.nintex.app/nx-kit` (Apps > NX Kit also gets you there) and load the sample data (next section).
-5. Optional, for the Action bar approval demo: the package doesn't include an approval workflow (a workflow carries its author's name and email, so it was left out). To try Start approval, create a workflow in the solution with the start event **Tables - Update row** on *NXKit Requests* and the start condition **Workflow Instance ID equals `requested`**, then add your own approval steps and publish it.
+Version 0.9.0 adds nine pages under Data display. These are **Waterfall chart**, **Scoring table**, **2x2 matrix**, **Mekko chart**, **Funnel**, **Benchmark bars**, **Insight card**, **Trend chart** and **Gantt chart**. Version 0.8.0 added Risk heat map, Heat table and Treemap.
 
-Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app and the fifteen tables, and keeps the tables' ids, so the pages find their tables with no setup. *NXKit Risks* and *NXKit Risk Appetite* hold a Safalo risk register for the heat map, heat table and treemap pages; the two newest, *NXKit Options* (eight vendor options scored on criteria) and *NXKit Initiatives* (fourteen improvement ideas), feed the scoring table and the 2x2 matrix. It doesn't bring rows, hence the sample data step. The package's export details carry the ids (not the names) of the account and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
+1. Install the component pack and the Textura design system.
+2. Open **Solutions** in the left menu and select **Import**. If the tenant has no solutions, select the *Import an existing file* card.
+3. Select `nxkit-showcase-v0.9.2.zip`.
+4. Type the solution name *NX Kit showcase* and select **Import**. The import takes less than one minute.
+5. Open `https://<your tenant>.nintex.app/nx-kit`. You can also select **Apps > NX Kit**.
+6. Load the sample data. See [Load the sample data](#load-the-sample-data).
+7. Optional: build an approval workflow for the Action bar demo. See [Build the approval workflow](#build-the-approval-workflow).
+
+Use the name *NX Kit showcase*, so that a later version can overwrite the solution.
+
+The import adds the app and the fifteen tables. It keeps the table IDs, so the pages find their tables with no configuration. It does not add the rows, so you must load the sample data.
+
+*NXKit Risks* and *NXKit Risk Appetite* hold a Safalo risk register for the heat map, heat table and treemap pages. *NXKit Options* has eight vendor options with scores on criteria, for the scoring table. *NXKit Initiatives* has fourteen improvement ideas, for the 2x2 matrix.
+
+The export details of the package include the IDs (not the names) of the account and the tenant that exported it. This is normal for a Nintex solution package. It does not connect your copy to that tenant.
+
+### Build the approval workflow
+
+The package does not include an approval workflow, because a workflow export includes the name and email of its author. To use **Start approval** on the Action bar page, do these steps:
+
+1. In the solution, create a workflow with the start event **Tables - Update row** on *NXKit Requests*.
+2. Set the start condition to **Workflow Instance ID equals `requested`**.
+3. Add your approval steps.
+4. Publish the workflow.
 
 ## Load the sample data
 
-The solution package brings the fifteen sample tables but not their rows (or files), so the examples start empty. The Home page has a **Sample data** card that fills them.
+The solution package adds the fifteen sample tables, but not their rows or files. Thus, the examples are empty at first. The **Sample data** card on the Home page fills the tables.
 
-1. Open Home and scroll to the Sample data card at the bottom.
-2. Select **Load sample data**. It takes two or three minutes (several hundred rows, plus a dozen sample files for the help centre) and shows its progress on the card.
-3. Open any component page; the examples now have data.
+1. Open Home and scroll to the **Sample data** card at the bottom.
+2. Select **Load sample data**. The card shows the progress. This takes two or three minutes, for some hundreds of rows and twelve sample files.
+3. Open a component page. The examples now show data.
 
-- It only fills tables that are empty. A table that already has rows is left alone and named on the card, so pressing it twice does no harm.
-- The data is fictional (the company Safalo). Names in the comments and owner fields become you, links point at your tenant, and dates move forward so due dates and "last 30 days" views still look current.
-- **Reset** deletes every row in the fifteen sample tables so you can start again. It asks for a second click first. Don't use it if you've put real data in those tables.
-- Loading sample data never starts an approval workflow built as in step 5. It starts only when someone presses Start approval on the Action bar page.
+**Caution:** Do not select **Reset** if you put real data in the sample tables. **Reset** deletes all rows in the fifteen sample tables. It asks for a second click first.
 
-## Check it worked
+- The card fills only empty tables. It does not change a table that has rows, and it shows the name of that table. Thus, a second click does no damage.
+- The data is fictional, for the company Safalo. Your name replaces the names in the comment and owner fields. The links go to your tenant.
+- The dates move forward, so due dates and "last 30 days" views stay current.
+- To start again, select **Reset**, then select **Load sample data**.
+- The sample data does not start the approval workflow. The workflow starts only when a person selects **Start approval** on the Action bar page.
 
-1. Open any page in the page composer (or create a blank one).
+## Check the installation
+
+1. Open a page in the page composer, or create a blank page.
 2. Open the Components pane and type *Kanban* in the search box.
-3. Kanban board should appear under **Custom Components**. All 36 NX Kit components are listed there by name.
-4. Drag it onto the page. It shows a setup message until you choose a Records model; that's expected.
+3. Make sure that **Kanban board** shows under **Custom Components**. All 36 NX Kit components show there by name.
+4. Drag the component onto the page. It shows a configuration message until you select a Records model. This is correct.
 
 ## Add a component to a page
 
 1. Open the page in the composer.
-2. In the Components pane, find the component under Custom Components (searching by name is quickest).
-3. Drag it onto the page.
-4. Select it and fill in its properties in the panel on the right, starting with **Data**.
-5. Save, then Preview.
+2. In the Components pane, find the component under **Custom Components**. To find it quickly, search by name.
+3. Drag the component onto the page.
+4. Select the component.
+5. In the panel on the right, fill in its properties. Start with **Data**.
+6. Save the page.
+7. Preview the page.
 
-Until the required properties are set, a component shows a short setup message saying what it still needs, never an error. [COMPONENTS.md](COMPONENTS.md) lists every property, its default, and which ones are required. To build a risk dashboard from your own risk table, follow [RISK-DASHBOARD.md](RISK-DASHBOARD.md).
+Until you set the required properties, a component shows a short configuration message, not an error. The message tells what the component needs. [COMPONENTS.md](COMPONENTS.md) gives each property, its default value and if it is required. To make a risk dashboard from your risk table, use [RISK-DASHBOARD.md](RISK-DASHBOARD.md).
 
-On the composer canvas a component shows only its name; Preview the page to see it running.
+On the composer canvas, a component shows only its name. To see the component operate, preview the page.
 
 ## How the properties work
 
-- **Sections.** Properties are grouped the same way on every component: Data first (which model and fields), then Behaviour, Display and Text.
-- **Repeating rows.** Lists such as columns, stages or buttons are entered one row at a time. Fill in row 1 and row 2 appears, and so on. No special text formats to learn.
-- **Wording.** Every heading, button, message and label is a property under Text, with a plain default. Change it there to rename or translate.
-- **Colours.** Components use the page's design system. Where a property asks for a colour, you pick a role (Primary, Success, Warning, Error, Neutral), not a hex value, so it follows the theme.
-- **Workflows.** Components that start work (Action bar, Workflow task panel, Share access, eSign launcher, Connect card, Fill from a document) take a component workflow or an action sequence name in their properties. Build the workflow in Nintex Automation Cloud first.
+- **Sections.** All components put their properties in the same sections: Data (the model and fields) first, then Behaviour, Display and Text.
+- **Row lists.** You enter lists, such as columns, stages or buttons, one row at a time. When you fill in row 1, row 2 shows, and so on. You do not use special text formats.
+- **Text.** Each heading, button, message and label is a property under Text, with a plain default. To change or translate the text, change it there.
+- **Colours.** The components use the design system of the page. If a property asks for a colour, select a role (Primary, Success, Warning, Error or Neutral), not a hex value. The colour then follows the theme.
+- **Workflows.** Some components start work: Action bar, Workflow task panel, Share access, eSign launcher, Connect card and Fill from a document. Their properties take a component workflow or an action sequence name. Build the workflow in Nintex Automation Cloud first.
 
 ## Files on records
 
-From Nintex Apps 17.14.2, a Tables table can have a **File** column. Use the built-in File Upload component to upload to it and the Table component to list files. Three NX Kit components work with it too:
+From Nintex Apps 17.14.2, a Tables table can have a **File** column. Use the built-in File Upload component to upload files to the column. Use the Table component to show the files. Three NX Kit components also use the File column:
 
-- **File gallery:** set *Model* and *File field*. *Show* picks the files on one record (the model's first row: thumbnails, preview, and add or remove if you turn those on) or a *library*, one card per row, using the title, description, category and date fields, with a search box and category chips. Turn on *Save the record after adding or removing* unless the page has its own Save button.
+- **File gallery:** Set *Model* and *File field*. *Show* selects the files on one record, or a *library*. One record is the first row of the model, with thumbnails, a preview, and add or remove if you enable them. A library shows one card for each row, with the title, description, category and date fields, a search box and category chips. If the page has no Save button of its own, enable *Save the record after adding or removing*.
+- **Signature pad:** Set *Save the signature as a PNG in this file field* to the file column. The signature text field is then optional. *Signature file name* sets the file name, and fills in `{date}` and `{name}`. The pad shows the newest file with a name that starts with the same text. Thus, make the text before the first `{` unique. *Signing again replaces the earlier signature file* is on by default.
+- **Fill from a document:** Set *Offer documents already in this file field* to the column. PDFs and text files show under *Documents on this record* with a **Read** button. If photo reading is enabled, images also show. Enable *Attach a document from the device to the file field when values are used*. This keeps the source document with the record.
 
-- **Signature pad:** set *Save the signature as a PNG in this file field* to the file column. The signature text field becomes optional. *Signature file name* sets the name (`{date}` and `{name}` are filled in); the pad shows the newest file whose name starts the same way, so keep the part before the first `{` distinctive. *Signing again replaces the earlier signature file* is on by default.
-- **Fill from a document:** set *Offer documents already in this file field* to the column. PDFs and text files (and images, if reading photos is on) appear under *Documents on this record* with a Read button. Turn on *Attach a document from the device to the file field when values are used* to keep the source document with the record.
+The limits of the column apply: the number of files and the size of each file. You set these limits on the column in Tables. The files go through the file service of the platform, so you do not configure access. On a tenant before 17.14.2, these options show a message.
 
-The column's own limits apply (number of files and size per file, set on the column in Tables). Files go through the platform's file service, so there's nothing to configure for access. On a tenant before 17.14.2 these options show a message instead.
-
-If you add a File column to an existing table, run **Tables > Actions > Sync with Apps** before you use it on a page. Until then Apps doesn't know the column is a file field, and the components say they need 17.14.2.
+**Caution:** After you add a File column to a table, select **Tables > Actions > Sync with Apps** before you use the column on a page. If you do not, Apps does not know that the column is a file field. The components then tell you that they need 17.14.2.
 
 ## Share access
 
-The Share access component never grants access itself; it starts a workflow you build. That workflow needs user and group actions, which come from the connector in [`connectors/share-access`](../connectors/share-access/README.md).
+The Share access component does not give access itself. It starts a workflow that you build. That workflow needs user and group actions from the connector in [`connectors/share-access`](../connectors/share-access/README.md).
 
-The connector works in any region. When you create its connection, type your tenant's region (`us`, `eu`, `uk`, `au` or `ca`) in **Tenant region**, and every action calls that region's API. If the actions fail with 401 or 404, the region is probably wrong: edit the connection, not the Xtension.
+The connector works in all regions. When you create its connection, type the region of your tenant (`us`, `eu`, `uk`, `au` or `ca`) in **Tenant region**. All actions then call the API of that region. If the actions fail with 401 or 404, the region is probably incorrect. In this case, edit the connection, not the Xtension.
 
 ## Update or remove the pack
 
-- Before any change, keep a copy: **Apps > Files > Component packs**, the pack's menu (three dots), **Download**.
-- To update, download the newer `nxkit.zip` (keep that name), **Delete** the pack, then straight away **Import** the new zip. Importing over an installed pack does nothing: it keeps the old version and shows no message.
-- Between Delete and Import, pages that use NX Kit components still load, but those components don't show. Once the new pack is in, they come back with the properties you set. To remove the kit for good, delete the pack; pages keep the components in their design but show nothing for them, so remove them from the pages in the composer.
-- To update the showcase, open **Solutions**, select **Import**, choose the newer package and give it the same solution name, then confirm the overwrite. Table rows and any pages you added to the app are kept. The kit's own pages are replaced, so don't edit them: copy a page if you want your own version of it.
+**Caution:** Download a copy of the pack before you make a change. Keep the copy until you examine your pages after the change. To download the copy, open **Apps > Files > Component packs**, open the menu (three dots) of the pack and select **Download**.
+
+To update the pack, do these steps:
+
+1. Download a copy of the installed pack.
+2. Download the newer `nxkit.zip`. Keep this file name.
+3. Select **Delete** on the installed pack.
+4. Immediately, select **Import** and select the new `nxkit.zip`.
+
+**Note:** Do not import a pack over an installed pack. Import then keeps the old version and shows no message.
+
+Between Delete and Import, pages with NX Kit components still load, but the components do not show. After you import the new pack, the components show again with the properties that you set.
+
+To remove the kit, delete the pack. The pages keep the components in their design, but show nothing for them. Remove the components from the pages in the composer.
+
+To update the showcase, do these steps:
+
+1. Open **Solutions** and select **Import**.
+2. Select the newer package.
+3. Type the same solution name.
+4. Confirm the overwrite.
+
+The update keeps the table rows and the pages that you added to the app. It replaces the pages of the kit.
+
+**Caution:** Do not edit the pages of the kit, because the update replaces them. To make your own version of a page, copy it.
 
 ### Upgrading from 0.8.0 to 0.9.0
 
-- **Pack:** Download a copy, Delete, then Import the 0.9.0 `nxkit.zip`, as above. The composer then lists 36 components, seven of them new (Waterfall chart, Scoring table, 2x2 matrix, Mekko chart, Funnel, Benchmark bars, Insight card).
-- **Your own pages:** they keep working. Two things to check:
-  - A Roadmap that sets *Starts on* and *Ends on* dates now also needs **Time range** set to *Between the two dates below*. Without it the roadmap runs from the earliest to the latest item.
-  - The Trend chart now shows up to 10 split values, so a chart saved with *Most split values to show* above 6 may show more series than before.
-- **Showcase:** import `nxkit-showcase-v0.9.2.zip` over your existing solution (same name, confirm the overwrite). It adds two tables, *NXKit Options* and *NXKit Initiatives*, and five Gantt columns on *NXKit Roadmap*. Then open Home and select **Load sample data**: it fills the two new tables and leaves the others alone. Existing Roadmap rows keep empty Gantt columns; select **Reset** and then **Load sample data** if you want the full Gantt example (this replaces all sample rows).
-- **Approval workflow:** 0.9.2 doesn't include one. A workflow you imported with an earlier showcase stays in your solution and keeps working.
+- **Pack:** Download a copy, delete the pack, then import the 0.9.0 `nxkit.zip`, as above. The composer then shows 36 components. Seven are new: Waterfall chart, Scoring table, 2x2 matrix, Mekko chart, Funnel, Benchmark bars and Insight card.
+- **Your pages:** They continue to work. Examine these two items:
+  - A Roadmap with *Starts on* and *Ends on* dates also needs **Time range** set to *Between the two dates below*. If not, the roadmap goes from the earliest to the latest item.
+  - The Trend chart now shows up to 10 split values. If a chart has *Most split values to show* above 6, it can show more series than before.
+- **Showcase:** Import `nxkit-showcase-v0.9.2.zip` over your solution, with the same name, and confirm the overwrite. The update adds two tables, *NXKit Options* and *NXKit Initiatives*, and five Gantt columns on *NXKit Roadmap*. Then open Home and select **Load sample data**. This fills the two new tables and does not change the other tables.
+- **Gantt example:** The existing Roadmap rows keep empty Gantt columns. For the full Gantt example, select **Reset** and then **Load sample data**. This replaces all sample rows.
+- **Approval workflow:** The 0.9.2 package does not include one. If you imported a workflow with an earlier showcase, it stays in your solution and continues to work.
 
-Tested on a page in use: after Delete and Import the page rendered exactly as before, with its custom labels. Keep the Download copy until you've checked your own pages.
+## Known limits and problems
 
-## Known limits and troubleshooting
-
-| What you see | Why | What to do |
+| Problem | Cause | Action |
 | --- | --- | --- |
-| No NX Kit components under Custom Components | The pack isn't installed or is inactive | Check Apps > Files > Component packs; reopen the composer after importing |
-| Only one component, called taskpanel | An early version of the pack | Delete it, then import the current zip |
-| Import does nothing and no pack appears | The zip's file name has dots or spaces (for example `nxkit (1).zip`) | Rename the file to `nxkit.zip` and import again |
-| Importing a newer pack changes nothing | Import doesn't replace a pack that's already installed | Delete the pack, then Import the new zip |
-| Start approval on the Action bar page does nothing | There is no published approval workflow (the package doesn't include one) | Build and publish one as in step 5 of the showcase install |
-| NX Kit components vanished from a page | The pack was deleted or turned inactive | Import the pack again (or switch it back to active); the components come back with their settings |
-| No Import option under Design Systems | The menu only appears once at least one design system exists | Create any design system first, then Import |
-| Two components called Calendar | One is the built-in Calendar, one is NX Kit's (older pack) | Pick the one under Custom Components; newer packs call it Event calendar |
-| A setup message instead of the component | Required properties aren't set | Fill in the properties the message names |
-| A change doesn't show in Preview | Preview caches the page for about a minute after a save | Wait a minute and reload |
-| Signature pad or Fill from a document says the file field needs 17.14.2 | The tenant is older, or the chosen field isn't a Tables File column | Ask your Nintex admin which Apps release the tenant is on, and check the column type in Tables |
-| Map, address search, scanner or document fill doesn't load | These use outside services (map tiles, address lookup, browser libraries from unpkg.com) that some networks block | Allow those hosts (see the README), or don't use those four components |
-| Solutions page shows only "Your Solutions" and Create Solution | That page is the AI solution builder, not the list | Open Solutions from the left menu (All solutions), where Import is |
-| Showcase examples are empty | The package doesn't carry table rows | On Home, select Load sample data |
-| "Load not permitted" on a showcase page | The page isn't part of the NX Kit app, or the tables sit outside its solution | Open the page from the NX Kit app; keep the app and its tables in the same solution |
-| Showcase links or the side menu go to Page not found | The app's URL was changed from `/nx-kit` | Set the app URL back to `/nx-kit` in the app's settings |
+| No NX Kit components show under Custom Components. | The pack is not installed, or it is not active. | Examine **Apps > Files > Component packs**. After the import, open the composer again. |
+| Only one component shows, with the name taskpanel. | You have an early version of the pack. | Delete the pack, then import the current zip. |
+| Import does nothing and no pack shows. | The zip file name has dots or spaces, for example `nxkit (1).zip`. | Change the file name to `nxkit.zip` and import again. |
+| The import of a newer pack changes nothing. | Import does not replace an installed pack. | Delete the pack, then import the new zip. |
+| **Start approval** on the Action bar page does nothing. | There is no published approval workflow. The package does not include one. | Build and publish one. See [Build the approval workflow](#build-the-approval-workflow). |
+| NX Kit components are not on a page now. | The pack was deleted or is not active. | Import the pack again, or make it active. The components show again with their settings. |
+| There is no Import option under Design Systems. | The menu shows only when there is one or more design systems. | Create a design system, then select Import. |
+| There are two components with the name Calendar. | One is the built-in Calendar, and one is from an older NX Kit pack. | Select the one under Custom Components. Newer packs use the name Event calendar. |
+| A configuration message shows instead of the component. | The required properties are not set. | Fill in the properties that the message tells. |
+| A change does not show in Preview. | Preview keeps a cached page for approximately one minute after a save. | Wait one minute and load the page again. |
+| Signature pad or Fill from a document tells you that the file field needs 17.14.2. | The tenant is older, or the field is not a Tables File column. | Ask your Nintex admin for the Apps release of the tenant. Examine the column type in Tables. |
+| The map, address search, scanner or document fill does not load. | These components use outside services (map tiles, address search, browser libraries from unpkg.com). Some networks block these. | Allow those hosts (see the README), or do not use those four components. |
+| The Solutions page shows only "Your Solutions" and Create Solution. | That page is the AI solution builder, not the list. | Open Solutions from the left menu (All solutions). Import is there. |
+| The showcase examples are empty. | The package does not include table rows. | On Home, select **Load sample data**. |
+| A showcase page shows "Load not permitted". | The page is not in the NX Kit app, or the tables are not in its solution. | Open the page from the NX Kit app. Keep the app and its tables in the same solution. |
+| Showcase links or the side menu go to Page not found. | The app URL is not `/nx-kit`. | In the app settings, set the app URL to `/nx-kit`. |
 
 ## Licence and support
 
-NX Kit is MIT licensed (see [LICENSE](../LICENSE)). It's provided as is, with no warranty, and it isn't a supported Nintex product. Raise problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).
+NX Kit has the MIT licence (see [LICENSE](../LICENSE)). It comes as is, with no warranty. It is not a supported Nintex product. Report problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).

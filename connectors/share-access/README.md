@@ -1,41 +1,47 @@
 # NX Kit Share Access connector
 
-An Xtension with only the user management actions a share-access workflow needs:
+This Xtension has only the user management actions that a share-access workflow needs:
 
-- Find users in tenant (returns an empty list, not an error, when nobody matches)
+- Find users in tenant. If no user agrees with the search, the action gives an empty list, not an error.
 - Get a user in tenant
 - Add a Participant to the tenant
 - Get a group in tenant
 - Add users into group
 - Delete a user from group
 
-It can't delete users or groups, change roles, or create anything above Participant.
+The connector cannot delete users or groups, change roles or create users above Participant.
 
-## Why it exists
+## Purpose
 
-The Share access component never grants access itself. When someone shares a page, it starts a component workflow (or an action sequence) that you build. That workflow uses this connector to check whether the colleague already exists, add them as a Participant if not, and put them in the app's group.
+The Share access component does not give access itself. When a person shares a page, the component starts a component workflow or an action sequence that you build. That workflow uses this connector to do these steps:
 
-## Set it up
+1. Find if the colleague is a user in the tenant.
+2. If not, add the colleague as a Participant.
+3. Add the colleague to the group of the app.
 
-1. In Nintex Automation Cloud, create a **client app** (authorisation code flow) limited to the `nc:user:manage` and `nc:group:manage` scopes. The connector signs in with it, so the connection can't touch workflows, instances or tasks.
-2. **Integrations > Xtensions**, add a new Xtension from `nxkit-share-access-connector-v1.2.json`, with the icon from this folder.
-3. Create a connection with the client app's details and your **tenant region**: `us`, `eu`, `uk`, `au` or `ca`.
-4. Build the share workflow with a component workflow start, then point the Share access component's *What Share starts* properties at it. Build it as the next section says.
+## Configure the connector
 
-## Build the workflow so it can't be misused
+1. In Nintex Automation Cloud, create a **client app** with the authorisation code flow. Limit it to the `nc:user:manage` and `nc:group:manage` scopes. The connector signs in with this client app, so the connection cannot change workflows, instances or tasks.
+2. Open **Integrations > Xtensions**. Add a new Xtension from `nxkit-share-access-connector-v1.2.json`, with the icon from this folder.
+3. Create a connection with the details of the client app and your **tenant region**: `us`, `eu`, `uk`, `au` or `ca`.
+4. Build the share workflow with a component workflow start, as the next section tells.
+5. Set the *What Share starts* properties of the Share access component to that workflow.
 
-The connection can add anyone to any group in the tenant. The component's checks (allowed domains, no sharing with yourself) run in the browser, and anyone who can open the page can start a component workflow from the browser's developer tools with values of their own. So treat every start variable as untrusted, and make the workflow do the checking:
+## Build a safe workflow
 
-1. **Map the level to a group yourself.** Keep a fixed list in the workflow (a branch by value, or a lookup table) of the level names it will accept and the group each one means, and only ever add people to a group from that list. Never pass a group id from the start variables straight to *Add users into group*. The simplest set-up: put the level names in the component's *Level n: group id or name sent to the workflow* properties too, so no group id leaves the workflow.
-2. **Check the email domain again** against your allowed domains, and stop if it doesn't match.
-3. **Take the requester from the workflow's initiator**, not from the *requested by* start variable, for the share log and any approval or audit email.
-4. **Add an approval step** for anything above read-only access, if your organisation wants a person in the loop.
+**Warning:** Make the workflow do all the checks. Do not trust the start variables. The connection can add any person to any group in the tenant. The checks of the component (allowed domains, no share with yourself) run in the browser. A person who can open the page can start a component workflow from the developer tools of the browser, with different values.
 
-The connection is also why the client app should have only the two scopes above: even a misused workflow can then only add Participants to groups, nothing more.
+1. **Map the level to a group in the workflow.** Keep a fixed list in the workflow, such as a branch by value or a lookup table. The list gives the level names that the workflow accepts and the group for each level. Add people only to a group from that list.
+2. **Do not send a group ID from the start variables to *Add users into group*.** Put the level names in the *Level n: group id or name sent to the workflow* properties of the component. This is the simplest configuration. Then no group ID goes out of the workflow.
+3. **Examine the email domain again** against your allowed domains. If the domain is not allowed, stop the workflow.
+4. **Get the requester from the initiator of the workflow**, not from the *requested by* start variable. Use it for the share log and for approval or audit emails.
+5. **Add an approval step** for access above read-only, if your organisation wants a person to approve.
+
+Give the client app only the two scopes above. Then a workflow that is used incorrectly can only add Participants to groups.
 
 ## Regions
 
-One file works in every region. The region is a setting on the connection, not in the file: the definition's `x-ntx-host` is `{{tenant_location}}.nintex.io`, so each connection sends its calls to the host for the region you type when you create it.
+One file works in all regions. The region is a setting on the connection, not in the file. The `x-ntx-host` of the definition is `{{tenant_location}}.nintex.io`. Thus, each connection sends its calls to the host for the region that you type when you create the connection.
 
 | Tenant region | Type | Calls go to |
 | --- | --- | --- |
@@ -45,8 +51,8 @@ One file works in every region. The region is a setting on the connection, not i
 | Australia | `au` | `au.nintex.io` |
 | Canada | `ca` | `ca.nintex.io` |
 
-If you're not sure of the region, ask your Nintex admin or check the tenant's region in Nintex Customer Central. A wrong region shows up as 401 or 404 errors from every action; fix it by editing the connection, not the Xtension.
+If you do not know the region, ask your Nintex admin. You can also find the region of the tenant in Nintex Customer Central. If the region is incorrect, all actions fail with 401 or 404 errors. To correct the region, edit the connection, not the Xtension.
 
-Tested on a US tenant. Other regions use the same mechanism but haven't been run end to end yet, so try one share before you demo it.
+**Caution:** Test one share before you show a demo outside the US region. The connector was tested end to end only on a US tenant.
 
-No client ids or secrets are in this file; each tenant uses its own client app.
+The file contains no client IDs or secrets. Each tenant uses its own client app.
