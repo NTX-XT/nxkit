@@ -146,6 +146,26 @@ function asOf(v) { return toDay(v) || toDay(new Date()); }
 function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 function dayDiff(a, b) { return Math.round((toDay(a) - toDay(b)) / 86400000); }
 
+// Switch off the filter conditions a component put on other models (st.applied), for example
+// when it is removed from the page, and requery each model once. A component records the model
+// it filtered as st.appliedModel when it applies conditions. Safe when the model has gone.
+function clearApplied(st) {
+  if (!st || !Array.isArray(st.applied) || !st.applied.length) return;
+  const list = st.applied;
+  st.applied = [];
+  const models = [];
+  list.forEach(cond => {
+    const m = st.appliedModel;
+    if (!m || typeof m.deactivateCondition !== "function") return;
+    try { m.deactivateCondition(cond); } catch (e) { }
+    if (models.indexOf(m) < 0) models.push(m);
+  });
+  st.appliedModel = null;
+  models.forEach(m => {
+    try { if (typeof m.updateData === "function") Promise.resolve(m.updateData()).catch(() => { }); } catch (e) { }
+  });
+}
+
 // Rows of a model, safely.
 function rows(f) { return (f && f.model && f.model.data) || []; }
 
@@ -273,4 +293,4 @@ function fileAdd(f, row, field, file, opts) {
   });
 }
 
-skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, safeUrl, withSri, asOf, addDays, dayDiff, rows, fileApi, isFileField, fileIds, fileList, fileListOrLoad, fileGet, fileCheck, fileAdd };
+skuidModule.exports = { withSlots, toError, prop, bool, num, txt, list, forSchema, findModel, anyPage, redraw, publish, subscribe, unsubscribe, runSeq, runNamedSeq, xesc, toDay, safeUrl, withSri, asOf, addDays, dayDiff, rows, clearApplied, fileApi, isFileField, fileIds, fileList, fileListOrLoad, fileGet, fileCheck, fileAdd };

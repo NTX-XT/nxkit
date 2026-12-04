@@ -206,7 +206,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
       c._st = { view: 0, sel: null, tip: null, busy: false, err: null, snap: null, applied: [], group: null, menu: false };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); },
 
     render(c, s, cpi, h) {
       const st = c._st;
@@ -701,7 +701,7 @@ const FALLBACK = { error: ["#C62828", "#FFFFFF"], orange: ["#E8710A", "#1A1A1A"]
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         const ev = st.sel ? (st.sel.flow ? { field: tf2(1, true), value: st.sel.to.l } : st.sel.key != null && tk ? { field: tk, value: st.sel.key } : { field: tl, value: st.sel.l }) : (st.group != null ? { field: tg, value: st.group } : { field: tl, value: null });

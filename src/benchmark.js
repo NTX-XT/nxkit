@@ -28,7 +28,6 @@ const P = nx.forSchema(schema);
 
 const SEP = "\u001f";
 const ROLES = ["error", "orange", "warning", "success", "primary", "neutral"];
-const DEFAULT_BANDS = [["Low", -Infinity, "success"], ["Medium", 10, "warning"], ["High", 20, "error"]];
 const AGGS = ["count", "sum", "average", "min", "max"];
 
 // ---------- pure helpers (exported for tests) ----------
@@ -119,10 +118,12 @@ function bandsOf(s) {
   for (let n = 1; n <= 5; n++) {
     const label = String(P.prop(s, "band" + n + "Label") || "").trim(); if (!label) break;
     const from = n === 1 ? -Infinity : Number(P.prop(s, "band" + n + "From"));
-    rows.push({ label, from, colour: ROLES.indexOf(P.prop(s, "band" + n + "Colour")) >= 0 ? P.prop(s, "band" + n + "Colour") : (DEFAULT_BANDS[n - 1] ? DEFAULT_BANDS[n - 1][2] : "neutral") });
+    rows.push({ label, from, colour: ROLES.indexOf(P.prop(s, "band" + n + "Colour")) >= 0 ? P.prop(s, "band" + n + "Colour") : "neutral" });
   }
   rows = rows.filter((r, i) => i === 0 || (P.prop(s, "band" + (i + 1) + "From") !== "" && isFinite(r.from)));
-  if (!rows.length) rows = DEFAULT_BANDS.map(b => ({ label: b[0], from: b[1], colour: b[2] }));
+  // The band names and thresholds are the band properties (their defaults are in the schema).
+  // With every band cleared, the bars are coloured as for highlight.
+  if (!rows.length) return null;
   rows.sort((a, b) => a.from - b.from);
   rows[0].from = -Infinity;
   return rows;
@@ -170,7 +171,7 @@ let uid = 0;
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
       c._sub2 = nx.subscribe("nxkit.filter.changed", () => setTimeout(() => nx.redraw(c), 50));
     },
-    destroy(c) { nx.unsubscribe(c._sub); nx.unsubscribe(c._sub2); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); nx.unsubscribe(c._sub2); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } try { if (c._st.onResize) window.removeEventListener("resize", c._st.onResize); } catch (e) { } },
 
     render(c, s, cpi, h) {
       const st = c._st;
@@ -230,6 +231,7 @@ let uid = 0;
       if (st.sel && !byId.get(st.sel)) { // the selected bar is gone (data changed): find it again by name, or drop it
         const again = res.bars.find(b => b.label === st.selLabel);
         st.sel = again ? again.id : null;
+        if (!st.sel && st.applied.length && !st.busy) setTimeout(() => clear(true), 0); // and take its filter off
       }
       if (!st.active || !showList.some(b => b.id === st.active)) st.active = showList.length ? showList[0].id : null;
 
@@ -376,7 +378,7 @@ let uid = 0;
         const b = byId.get(st.sel);
         const vars = { label: b.label, value: fmt(b.value), count: b.rows.length, noun: noun(b.rows.length) };
         out.push(h("div", { key: "selbar", class: "nx-bm-selbar" }, [
-          h("span", { key: "t" }, [P.txt(s, target && clickAction === "filter" ? "textFiltered" : "textSelected", vars)]),
+          h("span", { key: "t" }, [P.txt(s, target ? "textFiltered" : "textSelected", vars)]),
           h("button", { key: "clear", type: "button", class: "nx-bm-clear", onclick: () => clear(true) }, [P.txt(s, "textClear")])
         ]));
         if (clickAction === "list" || clickAction === "both") {
@@ -402,7 +404,10 @@ let uid = 0;
         const measureW = () => { const w = el.clientWidth || el.getBoundingClientRect().width; if (w && Math.abs(w - st.w) > 1) { st.w = w; nx.redraw(c); } };
         if (!el._nxObs) {
           el._nxObs = true;
-          try { st.ro = new ResizeObserver(measureW); st.ro.observe(el); } catch (x) { window.addEventListener("resize", measureW); }
+          // A new chart element (after an empty or setup state): release the old observer first.
+          if (st.ro) { try { st.ro.disconnect(); } catch (x) { } st.ro = null; }
+          if (st.onResize) { try { window.removeEventListener("resize", st.onResize); } catch (x) { } st.onResize = null; }
+          try { st.ro = new ResizeObserver(measureW); st.ro.observe(el); } catch (x) { st.onResize = measureW; window.addEventListener("resize", measureW); }
         }
         measureW();
       }
@@ -453,7 +458,7 @@ let uid = 0;
             m.setCondition(cond, b.raw == null ? "" : String(b.raw)); m.activateCondition(cond); touched.push(cond);
           }
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

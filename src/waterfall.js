@@ -64,6 +64,9 @@ function niceStep(span, count) {
 //   { id, kind: "start" | "step" | "subtotal" | "total" | "end", label, value (the step, or a total's height),
 //     from, to (the levels the bar spans, in the order they are reached), rows, raw, other, blank }
 function rowId(r, idx) { const id = r._id != null ? r._id : r.Id != null ? r.Id : r.id != null ? r.id : null; return id != null ? "r#" + String(id) : "r@" + idx; }
+// Lookups keyed by data or property values are made with no prototype, so a value such as
+// "constructor" or "__proto__" is an ordinary key, not a built-in.
+const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 function compute(data, cfg) {
   data = data || [];
   const seq = []; // steps and totals in order (before the start and end are added)
@@ -86,9 +89,10 @@ function compute(data, cfg) {
       });
     }
     rows.forEach(({ r, i }) => {
-      const t = cfg.type ? cfg.typeMap[String(r[cfg.type] == null ? "" : r[cfg.type])] : null;
+      const tk = cfg.type ? String(r[cfg.type] == null ? "" : r[cfg.type]) : null;
+      const t = tk != null && own(cfg.typeMap, tk) ? cfg.typeMap[tk] : null;
       const lv = text(r[cfg.label]);
-      const it = { id: rowId(r, i), label: lv == null ? cfg.text.blank : lv, rows: [r], raw: lv, blank: lv == null, other: false };
+      const it = { id: rowId(r, i), label: lv == null ? cfg.text.blank : lv, rows: [r], raw: lv, rawVal: r[cfg.label], blank: lv == null, other: false };
       const v = num(r[cfg.value]);
       if (t === "total" || t === "subtotal") { it.kind = t; it.rowValue = v; seq.push(it); }
       else if (v == null) excluded++;
@@ -100,7 +104,7 @@ function compute(data, cfg) {
     data.forEach(r => {
       const gv = text(r[cfg.group]), key = gv == null ? SEP + "blank" : gv;
       let g = groupsM.get(key);
-      if (!g) { g = { key, raw: gv, blank: gv == null, rows: [], n: 0, sa: 0, na: 0, sb: 0, nb: 0 }; groupsM.set(key, g); }
+      if (!g) { g = { key, raw: gv, rawVal: r[cfg.group], blank: gv == null, rows: [], n: 0, sa: 0, na: 0, sb: 0, nb: 0 }; groupsM.set(key, g); }
       g.rows.push(r); g.n++;
       if (diff) {
         const a = num(r[cfg.a]), b = num(r[cfg.b]);
@@ -121,11 +125,11 @@ function compute(data, cfg) {
     let list = [...groupsM.values()].map(finish);
     const byLabel = (x, y) => (x.blank ? 1 : 0) - (y.blank ? 1 : 0) || String(x.raw || "").localeCompare(String(y.raw || ""));
     const bySize = (x, y) => Math.abs(y.value) - Math.abs(x.value) || byLabel(x, y);
-    const subAfter = {};
+    const subAfter = Object.create(null);
     if (cfg.orderBy === "label") list.sort(byLabel);
     else if (cfg.orderBy === "valueAsc") list.sort((x, y) => -bySize(x, y));
     else if (cfg.orderBy === "fixed") {
-      const pos = {}; (cfg.fixed || []).forEach((f, i) => { if (pos[f.value] == null) { pos[f.value] = i; if (f.subtotal) subAfter[f.value] = f.subtotal; } });
+      const pos = Object.create(null); (cfg.fixed || []).forEach((f, i) => { if (pos[f.value] == null) { pos[f.value] = i; if (f.subtotal) subAfter[f.value] = f.subtotal; } });
       list.sort((x, y) => {
         const px = x.raw != null && pos[x.raw] != null ? pos[x.raw] : Infinity, py = y.raw != null && pos[y.raw] != null ? pos[y.raw] : Infinity;
         return px !== py ? (px < py ? -1 : 1) : bySize(x, y);
@@ -143,8 +147,8 @@ function compute(data, cfg) {
       list = list.slice(0, top).concat([o]);
     }
     list.forEach(g => {
-      seq.push({ id: g.other ? "g~other" : "g#" + g.key, kind: "step", label: g.other ? cfg.text.other : g.blank ? cfg.text.blank : g.raw, value: g.value, rows: g.rows, raw: g.raw, blank: g.blank, other: !!g.other, A: g.A, B: g.B });
-      if (!g.other && g.raw != null && subAfter[g.raw]) seq.push({ id: "s#" + g.key, kind: "subtotal", label: subAfter[g.raw], rows: [], raw: null, blank: false, other: false });
+      seq.push({ id: g.other ? "g~other" : "g#" + g.key, kind: "step", label: g.other ? cfg.text.other : g.blank ? cfg.text.blank : g.raw, value: g.value, rows: g.rows, raw: g.raw, rawVal: g.rawVal, blank: g.blank, other: !!g.other, A: g.A, B: g.B });
+      if (!g.other && g.raw != null && own(subAfter, g.raw) && subAfter[g.raw]) seq.push({ id: "s#" + g.key, kind: "subtotal", label: subAfter[g.raw], rows: [], raw: null, blank: false, other: false });
     });
     if (diff) { startVal = clean(list.reduce((t, g) => t + g.A, 0)); endFromData = clean(list.reduce((t, g) => t + g.B, 0)); }
   }
@@ -152,6 +156,14 @@ function compute(data, cfg) {
   if (cfg.mode !== "difference") {
     if (cfg.startMode === "fixed") startVal = num(cfg.startValue) || 0;
     else if (cfg.startMode === "field" && cfg.startField) startVal = clean(data.reduce((t, r) => t + (num(r[cfg.startField]) || 0), 0));
+  }
+
+  // An opening balance: a typed total (with its own value) before any step, when no start is set
+  // up, is the start bar. Build-down then puts it last at its own value, and percentages use it.
+  let openRow = null;
+  if (startVal == null && seq.length > 1 && seq[0].kind === "total" && seq[0].rowValue != null) {
+    openRow = seq.shift();
+    startVal = openRow.rowValue;
   }
 
   // ---- build-up levels ----
@@ -165,7 +177,8 @@ function compute(data, cfg) {
   const final = cfg.mode === "difference" && endFromData != null ? endFromData : running;
   // A typed total as the very last row is the end bar.
   const lastTyped = seq.length && seq[seq.length - 1].kind === "total" ? seq[seq.length - 1] : null;
-  const start = startVal != null ? { id: "start", kind: "start", label: cfg.text.start, value: startVal, from: 0, to: startVal, rows: [], raw: null } : null;
+  const start = openRow ? Object.assign(openRow, { kind: "start", value: startVal, from: 0, to: startVal })
+    : startVal != null ? { id: "start", kind: "start", label: cfg.text.start, value: startVal, from: 0, to: startVal, rows: [], raw: null } : null;
   const end = lastTyped ? Object.assign(lastTyped, { kind: "end" }) : cfg.showEnd ? { id: "end", kind: "end", label: cfg.text.end, value: final, from: 0, to: final, rows: [], raw: null } : null;
   const middle = lastTyped ? seq.slice(0, -1) : seq;
   let items;
@@ -249,6 +262,7 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
     destroy(c) {
+      nx.clearApplied(c._st); // switch off any filter this component left on another model
       nx.unsubscribe(c._sub);
       try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { }
       try { if (c._st.onResize) window.removeEventListener("resize", c._st.onResize); } catch (e) { }
@@ -290,7 +304,7 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
       if (!data.length) return wrap([head(false), h("div", { key: "empty", class: "nx-wf-empty" }, [P.txt(s, loading ? "textLoading" : "textEmpty")])]);
 
       // ---- the steps ----
-      const typeMap = {};
+      const typeMap = Object.create(null);
       for (let n = 1; n <= 4; n++) {
         const v = String(P.prop(s, "type" + n + "Value") || "").trim();
         if (v && typeMap[v] == null) typeMap[v] = ["total", "subtotal", "step"].indexOf(P.prop(s, "type" + n + "Kind")) >= 0 ? P.prop(s, "type" + n + "Kind") : "total";
@@ -561,6 +575,9 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
         const measureW = () => { const w = el.clientWidth || el.getBoundingClientRect().width; if (w && Math.abs(w - st.w) > 1) { st.w = w; nx.redraw(c); } };
         if (!el._nxObs) {
           el._nxObs = true;
+          // A new chart element (after an empty or setup state): release the old observer first.
+          if (st.ro) { try { st.ro.disconnect(); } catch (x) { } st.ro = null; }
+          if (st.onResize) { try { window.removeEventListener("resize", st.onResize); } catch (x) { } st.onResize = null; }
           try { st.ro = new ResizeObserver(measureW); st.ro.observe(el); } catch (x) { st.onResize = measureW; window.addEventListener("resize", measureW); }
         }
         measureW();
@@ -607,7 +624,7 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
         if (!t) return;
         const m = t.model, it = st.sel ? byId[st.sel] : null;
         const field = String(P.prop(s, "targetField") || "").trim() || stepField;
-        const want = it && filterable(it) ? [{ field, value: String(it.raw), quote: typeof it.raw !== "number" }] : [];
+        const want = it && filterable(it) ? [{ field, value: String(it.raw), quote: typeof it.rawVal !== "number" }] : [];
         const touched = [];
         try {
           want.forEach(w => {
@@ -617,7 +634,7 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

@@ -113,7 +113,7 @@ function computeMekko(data, cfg) {
     add(colAcc, it.ck, it.w);
   });
   const colL = limit(orderKeys([...colAcc.keys()], k => valueOf(colAcc.get(k)), cfg.colSort, cfg.colOrder), cfg.maxCols, cfg.otherCols);
-  const cols = colL.keys.map(k => ({ key: k, raw: k === OTHER ? null : rawCol.get(k), other: k === OTHER, blank: k === BLANK, n: 0, sum: 0, rows: [], cells: {}, value: 0, stack: 0 }));
+  const cols = colL.keys.map(k => ({ key: k, raw: k === OTHER ? null : rawCol.get(k), other: k === OTHER, blank: k === BLANK, n: 0, sum: 0, rows: [], cells: Object.create(null), value: 0, stack: 0 }));
   const colBy = new Map(cols.map(c => [c.key, c]));
   const segTot = new Map();
   kept.forEach(it => {
@@ -149,7 +149,7 @@ let uid = 0; // makes ids unique when a page has several Mekko charts
       c._st = { w: 0, sel: null, active: null, ring: null, tip: null, busy: false, err: null, snap: null, applied: [], el: null, pend: null };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } try { if (c._st.onResize) window.removeEventListener("resize", c._st.onResize); } catch (e) { } },
 
     render(c, s, cpi, h) {
       const st = c._st;
@@ -202,18 +202,18 @@ let uid = 0; // makes ids unique when a page has several Mekko charts
       const money = v => { const t = fmtNum(v, agg === "count" ? 0 : dec); return t.charAt(0) === "-" ? "-" + pfx + t.slice(1) + sfx : pfx + t + sfx; };
       const pct = fr => P.txt(s, "textPercent", { n: fmtNum((fr || 0) * 100, pdec) });
       const nameOf = x => x.other ? P.txt(s, "textOther") : x.blank ? P.txt(s, "textBlank") : String(x.raw);
-      const segBy = {}; M.segs.forEach(x => { segBy[x.key] = x; });
-      const colBy = {}; M.cols.forEach(x => { colBy[x.key] = x; });
+      const segBy = Object.create(null); M.segs.forEach(x => { segBy[x.key] = x; });
+      const colBy = Object.create(null); M.cols.forEach(x => { colBy[x.key] = x; });
 
       // ---------- colours: a segment keeps its colour in every column ----------
-      const explicit = {};
+      const explicit = Object.create(null); // keyed by data values: no prototype
       for (let n = 1; n <= 8; n++) {
         const v = String(F("colour" + n + "Value")).trim().toLowerCase(), cl = F("colour" + n + "Colour");
         if (v && ROLES.indexOf(cl) >= 0) explicit[v] = cl;
       }
       const real = M.segs.filter(x => !x.other), pal = F("palette") === "mixed" ? "mixed" : "related";
       const baseRole = ROLES.indexOf(F("baseColour")) >= 0 ? F("baseColour") : "primary";
-      const segClass = {};
+      const segClass = Object.create(null);
       M.segs.forEach(x => {
         const i = real.indexOf(x), ex = x.other || x.blank ? null : explicit[String(x.raw).trim().toLowerCase()];
         if (x.other) segClass[x.key] = "nx-mk-other";
@@ -255,7 +255,7 @@ let uid = 0; // makes ids unique when a page has several Mekko charts
 
       // ---------- the marks ----------
       const kids = [], nav = []; // nav: per column, focusable ids bottom to top with the label first: [{ id, y }]
-      const items = {}; // id -> { kind, col, seg, cell, x, y, w, h }
+      const items = Object.create(null); // id -> { kind, col, seg, cell, x, y, w, h }
       const lineH = compact ? 13.5 : 15, padV = 6;
       const lblMode = ["both", "percent", "value", "name", "none"].indexOf(F("segmentLabels")) >= 0 ? F("segmentLabels") : "both";
       const sel = st.sel, selItem = () => sel ? items[sel] : null;
@@ -428,7 +428,10 @@ let uid = 0; // makes ids unique when a page has several Mekko charts
         const measure = () => { const w = el.clientWidth || el.getBoundingClientRect().width; if (w && Math.abs(w - st.w) > 1) { st.w = w; nx.redraw(c); } };
         if (!el._nxObs) {
           el._nxObs = true;
-          try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { window.addEventListener("resize", measure); }
+          // A new chart element (after an empty or setup state): release the old observer first.
+          if (st.ro) { try { st.ro.disconnect(); } catch (x) { } st.ro = null; }
+          if (st.onResize) { try { window.removeEventListener("resize", st.onResize); } catch (x) { } st.onResize = null; }
+          try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { st.onResize = measure; window.addEventListener("resize", measure); }
         }
         measure();
         if (st.pend) { const id = st.pend; st.pend = null; setTimeout(() => focusId(id), 0); }
@@ -502,7 +505,7 @@ let uid = 0; // makes ids unique when a page has several Mekko charts
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

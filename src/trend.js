@@ -176,11 +176,13 @@ const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0
 const textW = (t, px) => String(t).length * (px || 11) * 0.58 + 2;
 
 // ---------- filtering another model (as the heat table does) ----------
-function conditionFor(model, field, name, op) {
+// Date conditions use Skuid's "gte" and "lt" operators with the value not in quotes (as the
+// quadrant does); text values are quoted.
+function conditionFor(model, field, name, op, quote) {
   let cond = null;
   try { cond = model.getConditionByName(name); } catch (e) { }
   if (!cond) {
-    model.addCondition({ type: "fieldvalue", field, operator: op, value: "", name, encloseValueInQuotes: true, inactive: true });
+    model.addCondition({ type: "fieldvalue", field, operator: op, value: "", name, encloseValueInQuotes: quote !== false, inactive: true });
     try { cond = model.getConditionByName(name); } catch (e) { }
     try { model.deactivateCondition(cond); } catch (e) { }
   }
@@ -199,18 +201,19 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
       // ring: id of the mark showing the focus ring. snap: rows seen before a selection filtered the chart's own model.
       // applied: conditions currently on the filtered model. colours: series name -> colour index (fixed by name).
       c._uid = ++uid;
-      c._st = { sel: null, hidden: {}, focus: null, ring: null, busy: false, err: null, snap: null, applied: [], colours: new Map(), w: 0 };
+      c._st = { sel: null, hidden: Object.create(null), focus: null, ring: null, busy: false, err: null, snap: null, applied: [], colours: new Map(), w: 0 };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
       c._sub2 = nx.subscribe("nxkit.filter.changed", () => setTimeout(() => nx.redraw(c), 50));
     },
     destroy(c) {
+      nx.clearApplied(c._st); // switch off any filter this component left on another model
       nx.unsubscribe(c._sub); nx.unsubscribe(c._sub2);
       try { if (c._ro) c._ro.disconnect(); } catch (e) { }
     },
 
     // Every element carries a key (see nxcommon redraw note).
     render(c, s, cpi, h) {
-      const st = c._st || (c._st = { sel: null, hidden: {}, focus: null, ring: null, busy: false, err: null, snap: null, applied: [], colours: new Map(), w: 0 });
+      const st = c._st || (c._st = { sel: null, hidden: Object.create(null), focus: null, ring: null, busy: false, err: null, snap: null, applied: [], colours: new Map(), w: 0 });
       const fit = P.prop(s, "sizing") === "fit";
       // Fit: measure the container so text keeps its size (and redraw when it resizes).
       const measureEl = el => {
@@ -264,7 +267,7 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
 
       // ---------- colours ----------
       const colourMode = P.prop(s, "seriesColours");
-      const fixedColour = {}; for (let n = 1; n <= 10; n++) { const v = s["order" + n + "Value"], cc = s["order" + n + "Colour"]; if (v != null && String(v).trim() !== "" && cc) fixedColour[String(v).trim()] = String(cc); }
+      const fixedColour = Object.create(null); for (let n = 1; n <= 10; n++) { const v = s["order" + n + "Value"], cc = s["order" + n + "Colour"]; if (v != null && String(v).trim() !== "" && cc) fixedColour[String(v).trim()] = String(cc); }
       if (colourMode === "name" && cfg.splitField && !st.coloursSeeded) {
         // Seed the colour map from the field's picklist (stable order), else from the order slots and the names seen, alphabetically.
         let names = [];
@@ -697,13 +700,17 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
           ]));
           if (target && ser && (ser.other || ser.blank) && conds) out.push(h("div", { key: "nofilter", class: "nx-tr-note" }, [P.txt(s, "textNoFilter")]));
           if (listRows) {
-            const rows = ser ? (ser.cells[i].rows || []) : [].concat(...vis.map(x => x.cells[i].rows || []));
+            // A record can be in several series (opened and closed in the same period): list it once.
+            const rows = ser ? (ser.cells[i].rows || []) : [...new Set([].concat(...vis.map(x => x.cells[i].rows || [])))];
             const max = Math.max(1, Math.round(P.num(s, "listMax")) || 25), tf = P.prop(s, "titleField"), df = P.prop(s, "detailField");
             if (!rows.length) out.push(h("div", { key: "none", class: "nx-tr-note" }, [P.txt(s, "textNone")]));
             else {
+              const keys = new Set();
               const items = rows.slice(0, max).map((row, k) => {
                 const t = tf ? row[tf] : null, d = df ? row[df] : null;
-                return h("li", { key: "r" + (row._id || row.id || row.Id || k), class: "nx-tr-item" }, [
+                const rid = row._id != null ? row._id : row.id != null ? row.id : row.Id;
+                let key = rid != null ? "r" + rid : "k" + k; if (keys.has(key)) key += "~" + k; keys.add(key);
+                return h("li", { key, class: "nx-tr-item" }, [
                   h("span", { key: "t" }, [t == null || t === "" ? P.txt(s, "textUntitled") : String(t)]),
                   d == null || d === "" ? null : h("span", { key: "d", class: "nx-tr-itemdetail" }, [String(d)])
                 ]);
@@ -771,8 +778,8 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
         const srcDate = ser ? ser.date : cfg.date1;
         const tf = which === 2 ? (P.prop(s, "targetDate2Field") || srcDate) : which === 1 ? (P.prop(s, "targetDateField") || srcDate) : srcDate;
         const out = [
-          { field: tf, op: ">=", value: iso(start), name: "nxkit_trend_" + tf + "_from" },
-          { field: tf, op: "<", value: iso(end), name: "nxkit_trend_" + tf + "_to" }
+          { field: tf, op: "gte", value: iso(start), name: "nxkit_trend_" + tf + "_from", quote: false },
+          { field: tf, op: "lt", value: iso(end), name: "nxkit_trend_" + tf + "_to", quote: false }
         ];
         if (ser && cfg.splitField && !cfg.date2 && !ser.isLine && !ser.other && !ser.blank) {
           const sf = P.prop(s, "targetSplitField") || cfg.splitField;
@@ -791,13 +798,13 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
         const touched = [];
         try {
           (want || []).forEach(w => {
-            const cond = conditionFor(m, w.field, w.name, w.op);
+            const cond = conditionFor(m, w.field, w.name, w.op, w.quote);
             if (!cond) throw new Error("condition");
             m.setCondition(cond, w.value); m.activateCondition(cond); touched.push(cond);
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

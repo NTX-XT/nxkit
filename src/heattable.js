@@ -322,7 +322,8 @@ function conditionFor(model, field, name, op, quote) {
 // Conditions that pick one axis value: a plain value, or a date range for a group.
 function axisConds(item, field) {
   if (!item || item.other || item.blank || !field) return null;
-  if (item.start) return [{ field, op: ">=", value: iso(item.start), name: "nxkit_heattable_" + field + "_from", quote: true }, { field, op: "<", value: iso(item.end), name: "nxkit_heattable_" + field + "_to", quote: true }];
+  // Date ranges use Skuid's "gte" and "lt" operators, with the date not in quotes.
+  if (item.start) return [{ field, op: "gte", value: iso(item.start), name: "nxkit_heattable_" + field + "_from", quote: false }, { field, op: "lt", value: iso(item.end), name: "nxkit_heattable_" + field + "_to", quote: false }];
   return [{ field, op: "=", value: String(item.raw), name: "nxkit_heattable_" + field, quote: typeof item.raw !== "number" }];
 }
 
@@ -340,7 +341,7 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
       c._st = { sel: null, tip: null, focus: null, busy: false, err: null, snap: null, applied: [] };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); },
 
     // Every element carries a key (see nxcommon redraw note).
     render(c, s, cpi, h) {
@@ -764,7 +765,7 @@ let uid = 0; // makes DOM ids unique when a page has several heat tables
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

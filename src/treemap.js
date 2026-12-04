@@ -233,7 +233,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
       c._st = { w: 0, zoom: [], active: null, tip: null, ring: null, sel: null, busy: false, err: null, snap: null, applied: [], el: null, pend: null };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } },
 
     render(c, s, cpi, h) {
       s = nx.withSlots(s, SLOT_RULES);
@@ -606,7 +606,7 @@ let uid = 0; // makes tooltip ids unique when a page has several treemaps
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

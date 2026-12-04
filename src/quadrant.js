@@ -25,7 +25,6 @@ const P = nx.forSchema(schema);
 
 const ROLES = ["error", "orange", "warning", "success", "primary", "neutral"];
 const STEPS = 10;
-const DEFAULT_BANDS = [["Low", -Infinity, "success"], ["Medium", 5, "warning"], ["High", 10, "orange"], ["Critical", 16, "error"]];
 const CAT_ORDER = ["primary", "success", "warning", "error", "orange", "neutral", "x6", "x7", "x8", "x9", "x10", "x11"];
 const QUADS = ["tl", "tr", "bl", "br"];
 
@@ -141,7 +140,7 @@ function rectHitsCircle(x, y, w, h, c, pad) {
 }
 function rectsHit(a, b, pad) { return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad; }
 function placeLabels(items, circles, blocks, bounds, measure, lineH) {
-  const placed = {}, taken = blocks.slice();
+  const placed = Object.create(null), taken = blocks.slice();
   // A grid of buckets over the plot keeps the overlap checks local when there are hundreds of bubbles.
   const B = 48, buckets = new Map(), bucketKey = (i, j) => i + ":" + j;
   circles.forEach((c, k) => {
@@ -208,17 +207,18 @@ function bandsOf(s) {
   for (let n = 1; n <= 6; n++) {
     const label = String(P.prop(s, "band" + n + "Label") || "").trim(); if (!label) break;
     const from = n === 1 ? -Infinity : Number(P.prop(s, "band" + n + "From"));
-    rows.push([label, from, P.prop(s, "band" + n + "Colour") || (DEFAULT_BANDS[n - 1] ? DEFAULT_BANDS[n - 1][2] : "neutral")]);
+    rows.push([label, from, P.prop(s, "band" + n + "Colour") || "neutral"]);
   }
   rows = rows.filter((r, i) => i === 0 || (String(P.prop(s, "band" + (i + 1) + "From")).trim() !== "" && isFinite(r[1])));
-  if (!rows.length) rows = DEFAULT_BANDS.slice();
+  // The band names and thresholds are the band properties (their defaults are in the schema).
+  // With every band cleared there are no bands, and bubbles take the plain bubble colour.
   rows = rows.map((r, i) => ({ label: r[0], from: i === 0 ? -Infinity : r[1], colour: ROLES.indexOf(r[2]) >= 0 ? r[2] : "neutral" }));
   rows.sort((a, b) => a.from - b.from);
   return rows;
 }
 function bandIndex(bands, v) { let k = 0; bands.forEach((b, i) => { if (v >= b.from) k = i; }); return k; }
 function catMap(s) {
-  const m = {};
+  const m = Object.create(null); // keyed by category values: no prototype
   for (let n = 1; n <= 12; n++) {
     const v = String(P.prop(s, "cat" + n + "Value") || "").trim(); if (!v) break;
     const c = P.prop(s, "cat" + n + "Colour"); if (ROLES.indexOf(c) >= 0) m[v] = c;
@@ -249,7 +249,7 @@ let uid = 0;
       c._st = { w: 0, sel: null, tip: null, qtip: null, active: null, ring: null, qring: null, busy: false, err: null, snap: null, applied: [], el: null, memo: null };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } try { if (c._st.onResize) window.removeEventListener("resize", c._st.onResize); } catch (e) { } },
 
     render(c, s, cpi, h) {
       const st = c._st;
@@ -325,8 +325,8 @@ let uid = 0;
           const t = chi > clo ? Math.max(0, Math.min(1, (p.colour - clo) / (chi - clo))) : 0.5;
           return { cls: "r-" + seqRole + "-" + Math.round(t * STEPS), text: fmtC(p.colour), band: "" };
         }
-        const b = bands[bandIndex(bands, p.colour)];
-        return { cls: b.colour, text: fmtC(p.colour), band: b.label };
+        const b = bands.length ? bands[bandIndex(bands, p.colour)] : null;
+        return b ? { cls: b.colour, text: fmtC(p.colour), band: b.label } : { cls: pointRole, text: fmtC(p.colour), band: "" };
       };
 
       // ---- geometry ----
@@ -397,8 +397,11 @@ let uid = 0;
       const navOrder = pts.slice().sort((a, b) => a.cx - b.cx || a.cy - b.cy);
 
       // selection
-      if (st.sel && st.sel.kind === "pt" && !byId.has(st.sel.id)) st.sel = null;
-      if (st.sel && st.sel.kind === "quad" && !quads) st.sel = null;
+      // A selection that has gone (data changed, or the dividers were switched off) also takes its filter off.
+      let dropped = false;
+      if (st.sel && st.sel.kind === "pt" && !byId.has(st.sel.id)) { st.sel = null; dropped = true; }
+      if (st.sel && st.sel.kind === "quad" && !quads) { st.sel = null; dropped = true; }
+      if (dropped && st.applied.length && !st.busy) setTimeout(() => clear(true), 0);
       const selIds = new Set();
       if (st.sel && st.sel.kind === "pt") selIds.add(st.sel.id);
       if (st.sel && st.sel.kind === "quad") pts.forEach(p => { if (p.q === st.sel.q) selIds.add(p.id); });
@@ -679,7 +682,10 @@ let uid = 0;
         const measure = () => { const w = el.clientWidth || el.getBoundingClientRect().width; if (w && Math.abs(w - st.w) > 1) { st.w = w; nx.redraw(c); } };
         if (!el._nxObs) {
           el._nxObs = true;
-          try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { window.addEventListener("resize", measure); }
+          // A new chart element (after an empty or setup state): release the old observer first.
+          if (st.ro) { try { st.ro.disconnect(); } catch (x) { } st.ro = null; }
+          if (st.onResize) { try { window.removeEventListener("resize", st.onResize); } catch (x) { } st.onResize = null; }
+          try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { st.onResize = measure; window.addEventListener("resize", measure); }
         }
         measure();
       }
@@ -783,7 +789,7 @@ let uid = 0;
             m.setCondition(cond, w.value); m.activateCondition(cond); touched.push(cond);
           });
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

@@ -107,7 +107,7 @@ let uid = 0; // makes ids unique when a page has several funnels
       c._st = { w: 0, sel: null, active: null, ring: null, tip: null, busy: false, err: null, snap: null, applied: [], el: null };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } try { if (c._st.onResize) window.removeEventListener("resize", c._st.onResize); } catch (e) { } },
 
     render(c, s, cpi, h) {
       const st = c._st;
@@ -129,7 +129,10 @@ let uid = 0; // makes ids unique when a page has several funnels
       const lostDefs = [];
       for (let n = 1; n <= 4; n++) {
         const v = String(F("lost" + n + "Value")).trim(); if (!v) continue;
-        lostDefs.push({ n, value: v, label: String(F("lost" + n + "Label")).trim() || v, reached: Math.max(0, Math.min(defs.length, Math.round(Number(F("lost" + n + "Reached")) || 0))) });
+        // "Reached" names a stage slot; count it as the filled stages up to that slot, so an empty
+        // slot in the middle doesn't shift it on to the next stage.
+        const slot = Math.max(0, Math.round(Number(F("lost" + n + "Reached")) || 0));
+        lostDefs.push({ n, value: v, label: String(F("lost" + n + "Label")).trim() || v, reached: defs.filter(d => d.n <= slot).length });
       }
       const agg = ["sum", "average"].indexOf(F("aggregate")) >= 0 ? F("aggregate") : "count";
       const valF = F("valueField");
@@ -173,7 +176,7 @@ let uid = 0; // makes ids unique when a page has several funnels
       const colourOf = i => (perStage && ROLES.indexOf(defs[i].colour) >= 0) ? "nx-fn-c-" + defs[i].colour : "nx-fn-g-" + baseRole + "-" + (nS > 1 ? Math.round(i * span / (nS - 1)) : 0);
 
       // ---------- items, words ----------
-      const items = {}, order = [];
+      const items = Object.create(null), order = [];
       R.stages.forEach((x, i) => { const id = "s" + defs[i].n; items[id] = { kind: "stage", i, x, label: defs[i].label }; order.push(id); });
       if (P.bool(s, "showLost")) R.lost.forEach((x, j) => { const id = "l" + lostDefs[j].n; items[id] = { kind: "lost", j, x, label: lostDefs[j].label }; order.push(id); });
       if (st.sel && !items[st.sel] && !st.busy) setTimeout(() => clear(true), 0);
@@ -343,7 +346,10 @@ let uid = 0; // makes ids unique when a page has several funnels
         const measure = () => { const w = el.clientWidth || el.getBoundingClientRect().width; if (w && Math.abs(w - st.w) > 1) { st.w = w; nx.redraw(c); } };
         if (!el._nxObs) {
           el._nxObs = true;
-          try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { window.addEventListener("resize", measure); }
+          // A new chart element (after an empty or setup state): release the old observer first.
+          if (st.ro) { try { st.ro.disconnect(); } catch (x) { } st.ro = null; }
+          if (st.onResize) { try { window.removeEventListener("resize", st.onResize); } catch (x) { } st.onResize = null; }
+          try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { st.onResize = measure; window.addEventListener("resize", measure); }
         }
         measure();
       }
@@ -402,7 +408,7 @@ let uid = 0; // makes ids unique when a page has several funnels
           }
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = P.txt(s, "textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

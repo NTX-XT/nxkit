@@ -48,7 +48,7 @@ const MAX_COLUMNS = 36;
 
 // "Done=success, At risk=warning" -> { done: "success", "at risk": "warning" }
 function mapProp(s, key) {
-  const out = {};
+  const out = Object.create(null); // keyed by data values: no prototype
   String(P.prop(s, key) || "").split(",").forEach(pair => {
     const i = pair.indexOf("="); if (i < 1) return;
     out[pair.slice(0, i).trim().toLowerCase()] = pair.slice(i + 1).trim();
@@ -251,8 +251,10 @@ function gantt(c, s, h, items, f) {
   // ---- tasks ----
   const pf = F("progressField"), mf = F("milestoneField"), kf = F("keyField"), psf = F("plannedStartField"), pef = F("plannedEndField");
   const rawP = pf ? items.map(e => numOf(e.r[pf])) : [];
-  // 0 to 1 when every value is a fraction (and none is written with %), otherwise 0 to 100.
-  const fraction = rawP.some(v => v != null && v > 0) && rawP.every(v => v == null || (v >= 0 && v <= 1)) && !items.some(e => /%/.test(str(e.r, pf)));
+  // The scale property, or automatic: 0 to 1 when every value is a fraction (and none is written
+  // with %), otherwise 0 to 100.
+  const pScale = F("progressScale");
+  const fraction = pScale === "fraction" ? true : pScale === "percent" ? false : rawP.some(v => v != null && v > 0) && rawP.every(v => v == null || (v >= 0 && v <= 1)) && !items.some(e => /%/.test(str(e.r, pf)));
   const tasks = items.map(e => {
     const lo = e.end && e.end < e.d ? e.end : e.d, hi = e.end && e.end > e.d ? e.end : e.d;
     const p0 = pf ? numOf(e.r[pf]) : null;
@@ -654,7 +656,7 @@ function gantt(c, s, h, items, f) {
         m.setCondition(cond, value); m.activateCondition(cond); touched.push(cond);
       }
       st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-      st.applied = touched;
+      st.applied = touched; st.appliedModel = m;
     } catch (e) { st.err = P.txt(s, "textError"); return; }
     st.busy = true;
     Promise.resolve(m.updateData()).then(() => {
@@ -678,7 +680,7 @@ let uid = 0; // makes DOM ids unique when a page has several Gantt charts
       c._st = { sel: null, tip: null, focus: null, collapsed: {}, autoDone: false, busy: false, err: null, snap: null, applied: [], skipped: 0 };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); },
 
     // Every element carries a key (see nxcommon redraw note).
     render(c, s, cpi, h) {

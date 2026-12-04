@@ -151,7 +151,7 @@ let uid = 0; // makes DOM ids unique when a page has several scoring tables
       c._st = { sel: null, sort: null, sortProp: null, focus: null, busy: false, err: null, snap: null, applied: [] };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); },
 
     render(c, s, cpi, h) {
       const st = c._st;
@@ -212,25 +212,25 @@ let uid = 0; // makes DOM ids unique when a page has several scoring tables
       if (!data.length) return wrap([header, h("div", { key: "empty", class: "nx-sc-empty" }, [T(loading ? "textLoading" : "textEmpty")])]);
 
       // ---------- options ----------
-      const seen = {};
+      const seen = Object.create(null);
       let opts = data.map((r, i) => {
         let id = rowId(r, i); if (seen[id]) id = id + "~" + i; seen[id] = 1;
         const name = blank(r[labelF]) ? "" : String(r[labelF]);
         return { id, r, i, name, sub: subF && !blank(r[subF]) ? String(r[subF]) : "", total: showTotal || highlight === "top" ? totalOf(r, crits, cfg) : null };
       });
-      const rec = {};
+      const rec = Object.create(null);
       if (highlight === "top" && anyScored) {
         let best = null; opts.forEach(o => { if (o.total != null && (!best || o.total > best.total)) best = o; });
         if (best) rec[best.id] = true;
       } else if (highlight === "field" && recF) opts.forEach(o => { if (truthy(o.r[recF])) rec[o.id] = true; });
-      const byId = {}; opts.forEach(o => { byId[o.id] = o; });
+      const byId = Object.create(null); opts.forEach(o => { byId[o.id] = o; });
 
       // ---------- sorting ----------
       const propSort = P.prop(s, "sortBy");
       const defaultSort = propSort === "total" && showTotal ? { by: "total", dir: -1 } : propSort === "label" ? { by: "label", dir: 1 } : { by: "model", dir: 1 };
       if (!st.sort || st.sortProp !== propSort) { st.sort = defaultSort; st.sortProp = propSort; }
       if (st.sort.by === "total" && !showTotal) st.sort = defaultSort;
-      const critBy = {}; crits.forEach(x => { critBy[x.key] = x; });
+      const critBy = Object.create(null); crits.forEach(x => { critBy[x.key] = x; });
       if (st.sort.by.charAt(0) === "c" && !critBy[st.sort.by]) st.sort = defaultSort;
       const sortVal = o => {
         const by = st.sort.by;
@@ -462,7 +462,7 @@ let uid = 0; // makes DOM ids unique when a page has several scoring tables
           });
           // Anything applied earlier and not used now is switched off.
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.err = T("textError"); return; }
         st.busy = true;
         Promise.resolve(m.updateData()).then(() => {

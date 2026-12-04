@@ -52,6 +52,14 @@ let schema = {
     imageField: { type: "field", category: DATA, label: "Image URL field (optional, history layout)", default: "" },
     linkField: { type: "field", category: DATA, label: "Link field (optional, makes the title a link)", default: "" },
     progressField: { type: "field", category: DATA, label: "Gantt: percent complete field (optional, 0 to 100, or 0 to 1)", default: "" },
+    progressScale: {
+      type: "picklist", category: DATA, label: "Gantt: percent complete values run from", default: "auto",
+      options: [
+        { value: "auto", label: "Work it out from the data (0 to 1 when every value is between 0 and 1)" },
+        { value: "fraction", label: "0 to 1 (0.5 is half done)" },
+        { value: "percent", label: "0 to 100 (50 is half done)" }
+      ]
+    },
     milestoneField: { type: "field", category: DATA, label: "Gantt: milestone field (optional, a yes or true value draws a diamond; items with no end date, or ending the day they start, are milestones too)", default: "" },
     keyField: { type: "field", category: DATA, label: "Gantt: key field that dependencies and parents refer to (optional, blank = title field)", default: "" },
     dependsOnField: { type: "field", category: DATA, label: "Gantt: depends on field (optional, the key of the item that must finish first; several separated by semicolons)", default: "" },

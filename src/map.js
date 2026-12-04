@@ -103,7 +103,7 @@ const OSM = {
       c._st = { map: null, el: null, ready: false, err: null, sel: null, popup: null, sig: "", colours: null, mode: null, legendOpen: null, modeFor: "", psig: "", filt: null, applied: [], busy: false, ferr: null, snap: null };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.unsubscribe(c._sub); try { c._st.map && c._st.map.remove(); } catch (e) { } },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); try { c._st.map && c._st.map.remove(); } catch (e) { } },
 
     render(c, s, cpi, h) {
 
@@ -261,7 +261,7 @@ const OSM = {
             m.setCondition(cond, String(value)); m.activateCondition(cond); touched.push(cond);
           }
           st.applied.forEach(cond => { if (touched.indexOf(cond) < 0) { try { m.deactivateCondition(cond); } catch (e) { } } });
-          st.applied = touched;
+          st.applied = touched; st.appliedModel = m;
         } catch (e) { st.ferr = P.txt(s, "textFilterError"); return; }
         st.filt = value === null ? null : { value, count };
         st.busy = true;
