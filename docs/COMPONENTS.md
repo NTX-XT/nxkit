@@ -30,6 +30,16 @@ Generated from each component's schema (`src/<component>.schema.js`), so it matc
 - [Fill from a document](#nx-kit-fill-from-a-document) `<nxkit__docfill>`
 - [Share access](#nx-kit-share-access) `<nxkit__share>`
 - [File gallery](#nx-kit-file-gallery) `<nxkit__gallery>`
+- [Risk heat map](#nx-kit-risk-heat-map) `<nxkit__heatmap>`
+- [Heat table](#nx-kit-heat-table) `<nxkit__heattable>`
+- [Treemap](#nx-kit-treemap) `<nxkit__treemap>`
+- [Waterfall chart](#nx-kit-waterfall-chart) `<nxkit__waterfall>`
+- [Scoring table](#nx-kit-scoring-table) `<nxkit__scorecard>`
+- [2x2 matrix](#nx-kit-2x2-matrix) `<nxkit__quadrant>`
+- [Mekko chart](#nx-kit-mekko-chart) `<nxkit__mekko>`
+- [Funnel](#nx-kit-funnel) `<nxkit__funnel>`
+- [Benchmark bars](#nx-kit-benchmark-bars) `<nxkit__benchmark>`
+- [Insight card](#nx-kit-insight-card) `<nxkit__insight>`
 
 ## NX Kit - Workflow task panel
 
@@ -241,7 +251,7 @@ NX Kit: KPI tile, attribute schema. Counts (or sums) the rows of any page model 
 
 XML tag: `<nxkit__trend/>`
 
-NX Kit: trend chart, attribute schema. Buckets the rows of any page model by week, month or quarter in the browser (Tables can't group by calendar month), and draws one or two date series (e.g. opened vs closed) or one series split by a field. Respects the model's active conditions, so filters change the chart. Placeholders: {q} quarter number, {yyyy} year, {yy} short year, {mon} month name, {d} day of month.
+NX Kit: trend chart, attribute schema. Buckets the rows of any page model by week, month or quarter in the browser (Tables can't group by calendar month), and draws one or two date series (e.g. opened vs closed) or one series split by a field. Respects the model's active conditions, so filters change the chart. Chart types: line, bars side by side, stacked bars, 100% stacked bars, area, stacked area, and combo (bars plus a line with an optional second axis). Bars can run horizontally. Decorators: a growth (CAGR) arrow, a difference arrow, a target line, an average line, value labels and stack totals. Select a bar or point to filter another model or list its rows. Select a legend item to hide or show a series. Placeholders: {q} quarter number, {yyyy} year, {yy} short year, {mon} month name, {month} full month name, {d} day of month.
 
 **Required to start:** Model
 
@@ -252,6 +262,7 @@ NX Kit: trend chart, attribute schema. Buckets the rows of any page model by wee
 | Model | `model` | model |  | Required |
 | Date field for the first series | `dateField` | field |  |  |
 | Sum this number field instead of counting rows (optional) | `valueField` | field |  |  |
+| With a number field: combine the values in a period by | `valueAggregate` | choice: Sum, Average, Minimum, Maximum | `sum` |  |
 | Group by | `bucket` | choice: Week, Month, Quarter | `month` |  |
 | How many periods to show | `periods` | number | `12` |  |
 | Last period contains this date (YYYY-MM-DD, blank = today) | `asOfDate` | date |  |  |
@@ -265,17 +276,81 @@ NX Kit: trend chart, attribute schema. Buckets the rows of any page model by wee
 | Second series date field (optional, e.g. closed date) | `series2DateField` | field |  |  |
 | Second series name | `series2Label` | string | `Second series` |  |
 | Or split the first series by this field (optional) | `splitField` | field |  |  |
-| Most split values to show (the rest are grouped) | `maxSplits` | number | `5` |  |
+| Most split values to show (the rest are grouped; up to 10) | `maxSplits` | number | `5` |  |
+| Series colours | `seriesColours` | choice: In the order the series are drawn, Fixed by series name (a value keeps its colour when filters change) | `order` |  |
+| Fixed order: series {n} (a split value; listed series come first, in this order) (rows 1 to 10) | `order{n}Value` | string |  |  |
+| Fixed order: series {n} colour (blank = automatic) (rows 1 to 10) | `order{n}Colour` | choice: Automatic, Primary, Success (green), Warning (amber), Error (red), Orange, Neutral (grey) |  |  |
+
+### Combo line
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Combo: line series name | `lineLabel` | string | `Line` |  |
+| Combo: line number field (blank = count rows) | `lineValueField` | field |  |  |
+| Combo: combine the line's values in a period by | `lineAggregate` | choice: Sum, Average, Minimum, Maximum | `average` |  |
+| Combo: line date field (blank = the first series date field) | `lineDateField` | field |  |  |
+| Combo: line axis | `lineAxis` | choice: Its own axis on the right, The same axis as the bars | `right` |  |
+| Combo: several bar series are drawn | `comboBars` | choice: Side by side, Stacked | `side` |  |
+| Combo: line value prefix (for example $) | `linePrefix` | string |  |  |
+| Combo: line value suffix | `lineSuffix` | string |  |  |
+| Combo: line decimal places (blank = automatic) | `lineDecimals` | string |  |  |
+| Combo: right axis title (optional) | `lineAxisTitle` | string |  |  |
 
 ### Display
 
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
 | Heading (blank to hide) | `title` | string |  |  |
-| Chart type | `chartType` | choice: Line, Bars | `line` |  |
+| Chart type | `chartType` | choice: Line, Bars, Stacked bars, 100% stacked bars, Area, Stacked area, Combo (bars and a line) | `line` |  |
+| Horizontal bars (periods down the side) | `horizontal` | boolean | `false` |  |
 | Chart height (px) | `height` | number | `240` |  |
+| Drawing size | `sizing` | choice: Scale the drawing to the width (text grows and shrinks with it), Fit the width (text keeps its size; labels thin out or tilt when narrow) | `scale` |  |
+| Value axis title (optional) | `axisTitle` | string |  |  |
 | Show legend | `showLegend` | boolean | `true` |  |
+| Legend items show and hide their series when selected | `legendToggle` | boolean | `true` |  |
 | Show the last value of each series | `showValues` | boolean | `true` |  |
+
+### Numbers
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Value prefix (for example $) | `valuePrefix` | string |  |  |
+| Value suffix (for example h) | `valueSuffix` | string |  |  |
+| Decimal places (blank = automatic) | `decimals` | string |  |  |
+| Compact numbers (1.2K, 3.4M) | `compact` | boolean | `false` |  |
+
+### Decorators
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Value labels on bars and points | `valueLabels` | choice: None, All (labels that would overlap are left out), Last period only, Highest and lowest only | `none` |  |
+| Total above each stack (stacked bars) | `totalLabels` | boolean | `false` |  |
+| Growth arrow between two periods | `growthArrow` | choice: None, Compound annual growth rate (CAGR), Compound growth per period, Total change in percent | `none` |  |
+| Growth arrow: from period number (1 = the first shown; blank = first) | `growthFrom` | string |  |  |
+| Growth arrow: to period number (blank = the last) | `growthTo` | string |  |  |
+| Difference arrow between two periods | `diffArrow` | boolean | `false` |  |
+| Difference arrow: from period number (blank = the one before the last) | `diffFrom` | string |  |  |
+| Difference arrow: to period number (blank = the last) | `diffTo` | string |  |  |
+| Target line at this number (optional) | `refValue` | string |  |  |
+| Or take the target from a model (optional; its first row) | `refModel` | model |  |  |
+| Target model: field with the target number | `refField` | string |  |  |
+| Target line colour | `refColour` | choice: Primary, Success (green), Warning (amber), Error (red), Orange, Neutral (grey) | `error` |  |
+| Average line | `showAverage` | boolean | `false` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a bar or point is selected (optional) | `targetModel` | model |  |  |
+| Filtered model: its field for the first series date (blank = same name) | `targetDateField` | string |  |  |
+| Filtered model: its field for the second series date (blank = same name) | `targetDate2Field` | string |  |  |
+| Filtered model: its field for the split values (blank = same name) | `targetSplitField` | string |  |  |
+| Selecting a bar or point picks | `clickSelects` | choice: That period and series, The whole period | `segment` |  |
+| List the selected rows underneath | `listRows` | boolean | `false` |  |
+| List: title field | `titleField` | field |  |  |
+| List: detail field (optional) | `detailField` | field |  |  |
+| List: most rows to show | `listMax` | number | `25` |  |
+| Publish this event when a selection is made or cleared (optional) | `clickEvent` | string |  |  |
 
 ### Text
 
@@ -284,8 +359,34 @@ NX Kit: trend chart, attribute schema. Buckets the rows of any page model by wee
 | Week label | `textWeek` | string | `{d} {mon}` |  |
 | Month label | `textMonth` | string | `{mon} {yy}` |  |
 | Quarter label | `textQuarter` | string | `Q{q} {yy}` |  |
+| Week in full (accessible names and selection) | `textWeekFull` | string | `Week of {d} {month} {yyyy}` |  |
+| Month in full | `textMonthFull` | string | `{month} {yyyy}` |  |
+| Quarter in full | `textQuarterFull` | string | `Q{q} {yyyy}` |  |
 | Name for grouped split values | `textOther` | string | `Other` |  |
 | Name for blank split values | `textBlank` | string | `(blank)` |  |
+| One row is called | `textSingular` | string | `record` |  |
+| Several rows are called | `textPlural` | string | `records` |  |
+| A counted value ({n}, {noun}) | `textCount` | string | `{n} {noun}` |  |
+| Bar or point accessible name ({period}, {series}, {value}) | `textPoint` | string | `{period}, {series}, {value}` |  |
+| Percent ({n}) | `textPercent` | string | `{n}%` |  |
+| Value with its share on 100% bars ({value}, {pct}) | `textShare` | string | `{value} ({pct})` |  |
+| Growth arrow: CAGR ({rate}) | `textGrowthCagr` | string | `CAGR {rate}` |  |
+| Growth arrow: per period ({rate}) | `textGrowthPeriod` | string | `{rate} per period` |  |
+| Growth arrow: total change ({rate}) | `textGrowthTotal` | string | `{rate}` |  |
+| Difference arrow ({diff}, {pct}) | `textDiff` | string | `{diff} ({pct})` |  |
+| Difference arrow from zero ({diff}) | `textDiffNoBase` | string | `{diff}` |  |
+| Target line label ({value}) | `textRef` | string | `Target {value}` |  |
+| Average line label ({value}) | `textAverage` | string | `Average {value}` |  |
+| Total (stack totals and whole-period selections) | `textTotal` | string | `Total` |  |
+| Legend item hint ({series}) | `textLegendHint` | string | `Show or hide {series}` |  |
+| Selection heading ({period}, {series}, {value}) | `textSelected` | string | `{period}, {series}: {value}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {period}, {series}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing in the selection | `textNone` | string | `Nothing in this selection.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| A grouped or blank series cannot filter another model | `textNoFilter` | string | `This series groups several values, so only the period is filtered.` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
 | No data | `textEmpty` | string | `Nothing to show for this period.` |  |
 | Setup message: no model chosen | `textNoModel` | string | `Trend chart: choose a model in the component's properties.` |  |
 | Setup message: no date field | `textNoDate` | string | `Trend chart: set the date field in the component's properties.` |  |
@@ -461,7 +562,7 @@ NX Kit: AI suggestion card, attribute schema. Human-in-the-loop display for an A
 
 XML tag: `<nxkit__roadmap/>`
 
-NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the kind of picture you'd put on a roadmap slide or a company history slide: - Roadmap: periods across (months, quarters, halves or years, financial years supported) or value columns such as Now, Next, Later; optional lanes down; items span from their start to their end period; today is marked. - History: a line across the middle, a big year or period label at each milestone, cards alternating above and below, optional images. Status maps to a colour and an icon by property. Themes change the shapes (chevrons, pills, Gantt bars, metro line, badges...); the palette is the page's design system by default, or a built-in set for a slide that needs to stand apart. Placeholders: period labels take {q} {h} {mmm} {yyyy} {yy}.
+NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the kind of picture you'd put on a roadmap slide or a company history slide: - Roadmap: periods across (months, quarters, halves or years, financial years supported) or value columns such as Now, Next, Later; optional lanes down; items span from their start to their end period; today is marked. - History: a line across the middle, a big year or period label at each milestone, cards alternating above and below, optional images. - Gantt: one row per item with a task list on the left, grouped under lane headers, bars from start to end on a day, week, month or quarter scale, progress, milestones, planned (baseline) dates and finish-to-start dependency arrows. Gantt charts read best with 15 to 18 tasks; with more, groups start collapsed and the chart scrolls. Status maps to a colour and an icon by property. Themes change the shapes (chevrons, pills, Gantt bars, metro line, badges...); the palette is the page's design system by default, or a built-in set for a slide that needs to stand apart. Placeholders: period labels take {q} {h} {mmm} {yyyy} {yy}.
 
 **Required to start:** Items model
 
@@ -480,6 +581,14 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | Owner field (optional) | `ownerField` | field |  |  |
 | Image URL field (optional, history layout) | `imageField` | field |  |  |
 | Link field (optional, makes the title a link) | `linkField` | field |  |  |
+| Gantt: percent complete field (optional, 0 to 100, or 0 to 1) | `progressField` | field |  |  |
+| Gantt: percent complete values run from | `progressScale` | choice: Work it out from the data (0 to 1 when every value is between 0 and 1), 0 to 1 (0.5 is half done), 0 to 100 (50 is half done) | `auto` |  |
+| Gantt: milestone field (optional, a yes or true value draws a diamond; items with no end date, or ending the day they start, are milestones too) | `milestoneField` | field |  |  |
+| Gantt: key field that dependencies and parents refer to (optional, blank = title field) | `keyField` | field |  |  |
+| Gantt: depends on field (optional, the key of the item that must finish first; several separated by semicolons) | `dependsOnField` | field |  |  |
+| Gantt: parent field (optional, the key of a parent item; the item is indented under it) | `parentField` | field |  |  |
+| Gantt: planned start field (optional, baseline drawn under the bar) | `plannedStartField` | field |  |  |
+| Gantt: planned end field (optional, baseline) | `plannedEndField` | field |  |  |
 
 ### Theme
 
@@ -496,7 +605,7 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | Status {n}: value (rows 1 to 8) | `status{n}Value` | string |  |  |
 | Status {n}: colour (rows 1 to 8) | `status{n}Colour` | choice: Default, Primary, Success (green), Warning (amber), Error (red), Neutral (grey) |  |  |
 | Status {n}: icon (a character or emoji, optional) (rows 1 to 8) | `status{n}Icon` | string |  |  |
-| Layout | `layout` | choice: Roadmap (periods across, lanes down), History (big labels, milestones either side of a line) | `roadmap` |  |
+| Layout | `layout` | choice: Roadmap (periods across, lanes down), History (big labels, milestones either side of a line), Gantt (task list and bars, dependencies, progress) | `roadmap` |  |
 | Heading (blank to hide) | `title` | string |  |  |
 | Roadmap: show dates on items | `showDates` | boolean | `true` |  |
 | Show the status | `showStatus` | boolean | `true` |  |
@@ -506,6 +615,7 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | Roadmap: mark today | `showToday` | boolean | `true` |  |
 | Roadmap: column minimum width | `columnMinWidth` | string | `140px` |  |
 | Lane {n} (in this order; none = as found) (rows 1 to 8) | `lane{n}Value` | string |  |  |
+| Lane {n}: colour (Gantt coloured by lane) (rows 1 to 8) | `lane{n}Colour` | choice: Default, Primary, Success (green), Warning (amber), Error (red), Neutral (grey) |  |  |
 | Roadmap: column order when columns come from a field | `columnOrder` | string | `Now, Next, Later` |  |
 | History: label | `historyLabel` | choice: Year, Period (uses Period), Full date | `year` |  |
 | History: alternate above and below the line | `alternate` | boolean | `true` |  |
@@ -524,8 +634,41 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | --- | --- | --- | --- | --- |
 | Period | `period` | choice: Month, Quarter, Half year, Year | `quarter` |  |
 | Financial year starts in month (1 = January); the year is named for the year it ends in | `fiscalYearStart` | number | `1` |  |
-| Roadmap starts (date, blank = earliest item) | `rangeFrom` | date |  |  |
-| Roadmap ends (date, blank = latest item) | `rangeTo` | date |  |  |
+| Time range | `rangeMode` | choice: From the earliest to the latest item, Between the two dates below | `items` |  |
+| Starts on | `rangeFrom` | date |  |  |
+| Ends on | `rangeTo` | date |  |  |
+
+### Gantt
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Gantt: time scale | `ganttScale` | choice: Automatic (days for a few weeks, weeks for a few months, months for a year or two), Days, Weeks, Months, Quarters | `auto` |  |
+| Gantt: colour bars by | `ganttColourBy` | choice: Status (status colours), Lane (one colour per lane; four or five lanes read best) | `status` |  |
+| Gantt: group items under lane headers (needs the lane field) | `ganttGroups` | boolean | `true` |  |
+| Gantt: order of items | `ganttOrder` | choice: By start date, As the model returns them | `start` |  |
+| Gantt: start with lanes collapsed (all but the first) above this many items (15 to 18 read best; 0 = never) | `ganttCollapseAbove` | number | `18` |  |
+| Gantt: scroll vertically beyond this height in px (0 = never; headings stay in view) | `maxHeight` | number | `520` |  |
+| Gantt: task name column width in px | `ganttListWidth` | number | `220` |  |
+| Gantt: owner column in the task list (needs the owner field) | `listOwner` | boolean | `true` |  |
+| Gantt: start and end columns in the task list | `listDates` | boolean | `false` |  |
+| Gantt: percent complete column in the task list | `listProgress` | boolean | `false` |  |
+| Gantt: width of one day, week, month or quarter column in px (0 = automatic) | `ganttColumnWidth` | number | `0` |  |
+| Gantt: row height in px | `ganttRowHeight` | number | `36` |  |
+| Gantt: label after each bar | `ganttBarLabel` | choice: None, Percent complete, Title, Title and percent complete | `progress` |  |
+| Gantt: draw dependency arrows (needs the depends on field) | `showDependencies` | boolean | `true` |  |
+| Gantt: draw planned dates under the bars (needs the planned fields) | `showBaseline` | boolean | `true` |  |
+| Gantt: show a legend | `showLegend` | boolean | `true` |  |
+| Gantt: weeks start on | `weekStart` | choice: Monday, Sunday | `mon` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Gantt: filter this model when an item is selected (optional) | `targetModel` | model |  |  |
+| Gantt: filter by this field of the selected item (blank = key field) | `targetValueField` | field |  |  |
+| Gantt: the filtered model's field to match (blank = same name) | `targetField` | string |  |  |
+| Gantt: show the selected item's details underneath | `showSelected` | boolean | `true` |  |
+| Gantt: publish this event when an item is selected or cleared (optional) | `clickEvent` | string |  |  |
 
 ### Text
 
@@ -540,6 +683,36 @@ NX Kit: roadmap, attribute schema. Slide-style views of any page model, for the 
 | Nothing to show | `textEmpty` | string | `Nothing planned yet.` |  |
 | Setup message: no model | `textNoModel` | string | `Roadmap: choose an items model in the component's properties.` |  |
 | Setup message: fields missing | `textNoFields` | string | `Roadmap: set the title and date fields.` |  |
+| Gantt: accessible name of the chart | `textChart` | string | `Gantt chart` |  |
+| Gantt: task list heading | `textTaskHeader` | string | `Task` |  |
+| Gantt: owner column heading | `textOwnerHeader` | string | `Owner` |  |
+| Gantt: start column heading | `textStartHeader` | string | `Start` |  |
+| Gantt: end column heading | `textEndHeader` | string | `End` |  |
+| Gantt: percent complete column heading | `textProgressHeader` | string | `Done` |  |
+| Gantt: day column label ({d} {ddd} {mmm}) | `textDay` | string | `{d}` |  |
+| Gantt: week column label, the week's first day ({d} {mmm}) | `textWeek` | string | `{d}` |  |
+| Gantt: month column label under the quarter ({mmm} {yyyy} {yy}) | `textMonthShort` | string | `{mmm}` |  |
+| Gantt: quarter column label under the year ({q} {yyyy} {yy}) | `textQuarterShort` | string | `Q{q}` |  |
+| Gantt: percent complete ({n}) | `textProgress` | string | `{n}%` |  |
+| Gantt: dates of an item ({start} {end}) | `textDates` | string | `{start} to {end}` |  |
+| Gantt: date of a milestone ({date}) | `textMilestone` | string | `milestone, {date}` |  |
+| Gantt: percent complete, spoken and in the tooltip ({n}) | `textComplete` | string | `{n}% complete` |  |
+| Gantt: what an item depends on ({list}) | `textDependsOn` | string | `depends on {list}` |  |
+| Gantt: what depends on an item ({list}) | `textNeededBy` | string | `needed by {list}` |  |
+| Gantt: an item that starts before what it depends on ends ({list}) | `textLate` | string | `starts before {list} ends` |  |
+| Gantt: planned dates ({start} {end}) | `textPlanned` | string | `planned {start} to {end}` |  |
+| Gantt: lane heading, spoken ({group} {n} {noun} {start} {end}) | `textGroupLabel` | string | `{group}, {n} {noun}, {start} to {end}` |  |
+| Gantt: one item | `textTask` | string | `task` |  |
+| Gantt: several items | `textTasks` | string | `tasks` |  |
+| Gantt: link beside an item ({title}) | `textOpenLink` | string | `Open {title}` |  |
+| Gantt: selected item heading ({title}) | `textSelectedTask` | string | `{title}` |  |
+| Gantt: heading when another model is filtered ({title} {value}) | `textFilteredTask` | string | `{title}: filtered to {value}` |  |
+| Gantt: clear link | `textClear` | string | `Clear` |  |
+| Gantt: legend, milestone | `textLegendMilestone` | string | `Milestone` |  |
+| Gantt: legend, planned dates | `textLegendBaseline` | string | `Planned` |  |
+| Gantt: legend, starts before what it depends on ends | `textLegendLate` | string | `Starts too early` |  |
+| Gantt: items with no start date ({n} {noun}) | `textNoDates` | string | `{n} {noun} with no start date not shown.` |  |
+| Gantt: the other model couldn't be filtered | `textError` | string | `Couldn't filter the other model.` |  |
 
 
 ## NX Kit - Action bar
@@ -1362,7 +1535,7 @@ NX Kit: calendar, attribute schema. Scheduled work, bookings, shifts or due date
 
 XML tag: `<nxkit__map/>`
 
-NX Kit: map, attribute schema. Sites, assets, incidents or customers as points on an interactive map, with popups, status colours, an optional list and clustering.
+NX Kit: map, attribute schema. Sites, assets, incidents or customers as points on an interactive map, with popups, status colours, an optional list and clustering. The Display mode adds geographic heat maps: a density heat layer (optionally weighted, for example by a residual risk score), proportional circles scaled and coloured by value, or both, optionally rolled up by a field such as site.
 
 **Required to start:** Model
 
@@ -1397,6 +1570,33 @@ NX Kit: map, attribute schema. Sites, assets, incidents or customers as points o
 | Zoom when flying to a point | `focusZoom` | number | `12` |  |
 | Refit when the data changes (e.g. a filter) | `refit` | boolean | `true` |  |
 
+### Heat and sized circles
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Display | `display` | choice: Points (default), Heat (density, zoom in to see the records), Graduated (circles sized and coloured by value), Both (heat underneath, points on top) | `points` |  |
+| Show a Points / Heat switch on the map | `showModeToggle` | boolean | `false` |  |
+| Heat weight field (number, blank = each record counts 1) | `weightField` | field |  |  |
+| Roll up by field, for example site (heat and graduated) | `aggregateBy` | field |  |  |
+| Roll up as | `aggregateFn` | choice: Sum, Count of records, Average, Highest | `sum` |  |
+| Heat radius (px) | `heatRadius` | number | `28` |  |
+| Heat intensity | `heatIntensity` | number | `1` |  |
+| Heat opacity (0 to 1) | `heatOpacity` | number | `0.85` |  |
+| Heat colours, low to high (roles or #hex, comma list; blank = success, warning, error) | `heatColours` | string |  |  |
+| Zoom at which heat has faded to individual points | `heatMaxZoom` | number | `9` |  |
+| Circle size field (number, blank = record count) | `sizeField` | field |  |  |
+| Smallest circle radius (px) | `minRadius` | number | `8` |  |
+| Largest circle radius (px) | `maxRadius` | number | `34` |  |
+| Circle colour field (blank = the size value) | `colourField` | field |  |  |
+| Colour bands: up to three thresholds, low to high (for example 5,10,16; blank = colour rules above) | `bandThresholds` | string |  |  |
+| Band colour: low | `bandLowColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+| Band colour: medium | `bandMediumColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `warning` |  |
+| Band colour: high | `bandHighColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `orange` |  |
+| Band colour: critical | `bandCriticalColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `error` |  |
+| Start with the heat / size legend collapsed | `legendCollapsed` | boolean | `false` |  |
+| Filter this model when a rolled-up feature is clicked (optional) | `targetModel` | model |  |  |
+| Filtered model: its field name (blank = same as the roll-up field) | `targetField` | string |  |  |
+
 ### Behaviour
 
 | Property | Attribute | Type | Default | Notes |
@@ -1413,6 +1613,37 @@ NX Kit: map, attribute schema. Sites, assets, incidents or customers as points o
 | Popup link | `textOpen` | string | `Open` |  |
 | No points | `textEmpty` | string | `No locations to show.` |  |
 | Map error ({error}) | `textMapError` | string | `The map couldn't load: {error}` |  |
+| Heat legend: low end | `textHeatLow` | string | `Lower` |  |
+| Heat legend: high end | `textHeatHigh` | string | `Higher` |  |
+| Heat legend: accessible description ({low}, {high}) | `textLegendHeat` | string | `Heat map: colour runs from {low} to {high}.` |  |
+| Heat legend: heading ({field}) | `textLegendHeatTitle` | string | `Heat: {field}` |  |
+| Legend: button name | `textLegend` | string | `Legend` |  |
+| Size legend: scale note | `textLegendScale` | string | `Samples drawn smaller than on the map` |  |
+| Size legend: heading ({field}) | `textLegendSize` | string | `Circle size: {field}` |  |
+| Colour legend: heading ({field}) | `textLegendColour` | string | `Colour: {field}` |  |
+| Name used for the count of records in legends | `textLegendCount` | string | `Records` |  |
+| Band name: low | `textBandLow` | string | `Low` |  |
+| Band name: medium | `textBandMedium` | string | `Medium` |  |
+| Band name: high | `textBandHigh` | string | `High` |  |
+| Band name: critical | `textBandCritical` | string | `Critical` |  |
+| Band range: lowest ({n}) | `textRangeUnder` | string | `under {n}` |  |
+| Band range: middle ({a}, {b}) | `textRangeBetween` | string | `{a} to under {b}` |  |
+| Band range: highest ({n}) | `textRangeFrom` | string | `{n} or more` |  |
+| Roll-up name: sum | `textFnSum` | string | `Total` |  |
+| Roll-up name: count | `textFnCount` | string | `Records` |  |
+| Roll-up name: average | `textFnAvg` | string | `Average` |  |
+| Roll-up name: highest | `textFnMax` | string | `Highest` |  |
+| Roll-up popup: count line ({count}, {noun}) | `textGroupCount` | string | `{count} {noun}` |  |
+| Roll-up popup: value line ({fn}, {value}) | `textGroupValue` | string | `{fn}: {value}` |  |
+| Roll-up popup: more rows than listed ({n}) | `textGroupMore` | string | `and {n} more` |  |
+| One record is called | `textSingular` | string | `record` |  |
+| Several records are called | `textPlural` | string | `records` |  |
+| Switch: accessible name | `textModeGroup` | string | `Map view` |  |
+| Switch: points | `textModePoints` | string | `Points` |  |
+| Switch: heat | `textModeHeat` | string | `Heat` |  |
+| Filtering bar ({value}, {count}, {noun}) | `textFiltered` | string | `Showing {value} ({count} {noun}) in the table` |  |
+| Filtering bar: clear link | `textClear` | string | `Clear` |  |
+| Filtering error | `textFilterError` | string | `Couldn't filter the table.` |  |
 | Setup message | `textNoModel` | string | `Map: choose a model and the latitude and longitude fields in the component's properties.` |  |
 
 
@@ -1630,6 +1861,9 @@ NX Kit: fill from a document, attribute schema. Read an invoice, quote, form or 
 | pdf.js script URL | `pdfUrl` | string | `https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js` |  |
 | pdf.js worker URL | `pdfWorkerUrl` | string | `https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js` |  |
 | Tesseract.js script URL | `ocrUrl` | string | `https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js` |  |
+| Tesseract.js worker URL | `ocrWorkerUrl` | string | `https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js` |  |
+| Tesseract.js engine folder URL | `ocrCoreUrl` | string | `https://unpkg.com/tesseract.js-core@5.1.1` |  |
+| Tesseract.js language data URL | `ocrLangUrl` | string | `https://tessdata.projectnaptha.com/4.0.0` |  |
 
 ### Text
 
@@ -1724,7 +1958,7 @@ NX Kit: share access, attribute schema. A Share button for a dashboard or page. 
 | Property | Attribute | Type | Default | Notes |
 | --- | --- | --- | --- | --- |
 | Level {n}: name shown (rows 1 to 4) | `level{n}Label` | string |  |  |
-| Level {n}: group id or name sent to the workflow (rows 1 to 4) | `level{n}Value` | string |  |  |
+| Level {n}: value sent to the workflow (the workflow must map it to a group from its own list; see the connector README) (rows 1 to 4) | `level{n}Value` | string |  |  |
 
 ### Display
 
@@ -1853,4 +2087,1314 @@ NX Kit: file gallery, attribute schema. Shows the files in a Tables file field (
 | Error ({error}) | `textError` | string | `Something went wrong: {error}` |  |
 | File field not available | `textNoFileSupport` | string | `File gallery: the file field needs Nintex Apps 17.14.2 or later and a Tables file column.` |  |
 | Setup message | `textNoModel` | string | `File gallery: choose a model and its file field in the component's properties.` |  |
+
+
+## NX Kit - Risk heat map
+
+XML tag: `<nxkit__heatmap/>`
+
+NX Kit: risk heat map, attribute schema. A likelihood by impact matrix (5 by 5 unless you change it) that counts the rows of any page model in each cell, for risk registers and any other scored records (CAPA, safety observations, audit findings). Each cell is coloured by its rating band, from score = likelihood x impact. Select a cell to list its rows underneath, or to filter another model on the page (a table of the same records) to just those rows. An optional second pair of fields adds an Inherent / Residual style toggle. Three styles: count (cells coloured by band, each showing how many rows are in it), score (the classic risk matrix: each cell shows its score, with a count badge) and plot (a smooth gradient with each row drawn as a numbered marker; with a second pair of fields, hollow markers at the first pair join filled markers at the second by an arrow, so the effect of treatment shows). Also: axis swap and origin corner, a risk appetite line (a fixed score, or read from a model: its first row, or one row per group with the line following the chosen group chip), percent or no values, proportional circles, group chips, PNG and CSV export, and a compact mode for dashboard tiles. Plot markers carry their label only when they are big enough to read (9px radius or more); in a crowded cell they become plain dots, with the label in the tooltip and the accessible name. Movement: the first pair of fields (the first view, for example Inherent) is where a row starts, drawn as a hollow marker; the second pair (the second view, for example Residual) is where it ends, a filled marker joined to the first by an arrow (movementMode rows; the arrows are faint until a marker is hovered, focused or selected), or, with movementMode flows, one arrow per pair of cells with a count and a bubble per cell. Left on its default (auto), rows switches to flows when more than 30 rows moved (movementAutoFlows). A row whose two positions are the same shows one filled marker. With movement on, the view toggle is hidden. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to count (one row per risk)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to count (one row per risk) | `model` | model |  | Required |
+| Likelihood field (whole number, 1 to the matrix size) | `likelihoodField` | field |  |  |
+| Impact field (whole number, 1 to the matrix size) | `impactField` | field |  |  |
+| Second view: likelihood field (optional, for example residual) | `likelihood2Field` | field |  |  |
+| Second view: impact field (optional, set both to show the toggle) | `impact2Field` | field |  |  |
+| Title field for the list of rows (optional) | `titleField` | field |  |  |
+| Marker label field, for example risk number (plot style; optional, falls back to the row number) | `labelField` | field |  |  |
+| Group field for the chip filter above the matrix, for example category or site (optional) | `groupField` | field |  |  |
+
+### Appetite
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Risk appetite: highest score inside appetite (optional, draws a bold line) | `appetiteScore` | number |  |  |
+| Model holding the appetite (optional; its first row is used, or one row per group when the group field below is set) | `appetiteModel` | model |  |  |
+| Field on that model with the appetite score (overrides the number above when it has a value) | `appetiteField` | field |  |  |
+| Field on that model naming the group each row is for, for example category (optional: with a group chip chosen, the row whose value equals the chip sets the line) | `appetiteGroupField` | field |  |  |
+| With All chosen (and a group field set above), the appetite line is | `appetiteAllMode` | choice: Hidden (each group has its own appetite), The lowest appetite of any group (the strictest), The highest appetite of any group | `hide` |  |
+
+### Rating bands
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Critical from score (likelihood x impact) | `criticalFrom` | number | `16` |  |
+| Critical colour | `criticalColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `error` |  |
+| High from score | `highFrom` | number | `10` |  |
+| High colour | `highColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `orange` |  |
+| Medium from score (anything lower is Low) | `mediumFrom` | number | `5` |  |
+| Medium colour | `mediumColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `warning` |  |
+| Low colour | `lowColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a cell is selected (optional, instead of the list underneath) | `targetModel` | model |  |  |
+| Filtered model: its likelihood field name (blank = same name) | `targetLikelihoodField` | string |  |  |
+| Filtered model: its impact field name (blank = same name) | `targetImpactField` | string |  |  |
+| Filtered model: its second-view likelihood field name (blank = same name) | `targetLikelihood2Field` | string |  |  |
+| Filtered model: its second-view impact field name (blank = same name) | `targetImpact2Field` | string |  |  |
+| Filtered model: its marker label field name, used when a plot marker is selected (blank = same name) | `targetLabelField` | string |  |  |
+| Filtered model: its group field name, used by the chips (blank = same name) | `targetGroupField` | string |  |  |
+| Most rows to list under the matrix | `listMax` | number | `25` |  |
+| Publish this event when a cell is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Style | `style` | choice: Count: cells coloured by rating, showing how many rows, Score: classic risk matrix, showing each cell's score, Plot: gradient with a numbered marker per row | `count` |  |
+| Plot: show movement from the first pair of fields (hollow) to the second (filled) with an arrow, when both are set | `showMovement` | boolean | `true` |  |
+| Plot movement drawn as | `movementMode` | choice: Automatic: rows, or flows when more rows moved than the number below, Rows: an arrow for each row that moved (the arrows fade until a marker is hovered, focused or selected), Flows: one arrow for each pair of cells, thicker with more rows and labelled with the count | `auto` |  |
+| Automatic movement: switch to flows when more rows than this moved | `movementAutoFlows` | number | `30` |  |
+| Count and score styles: value shown (the count) | `valueMode` | choice: Count, Percent of rows shown, None | `count` |  |
+| Count style: draw a circle in each cell sized by its count | `scaleByCount` | boolean | `false` |  |
+| Put likelihood across the bottom and impact up the side | `axisSwap` | boolean | `false` |  |
+| Level 1 starts at | `originCorner` | choice: Bottom left (levels rise upwards), Top left (levels rise downwards) | `bottom-left` |  |
+| Compact (for dashboard tiles: no axis titles, level names or legend, tighter spacing) | `compact` | boolean | `false` |  |
+| Show an Export menu (Download PNG and Download CSV) | `showExport` | boolean | `false` |  |
+| Heading (optional) | `title` | string |  |  |
+| Matrix size (2 to 10 levels each way) | `size` | number | `5` |  |
+| Cell width (px) | `cellSize` | number | `60` |  |
+| Vertical axis title | `likelihoodTitle` | string | `Likelihood` |  |
+| Horizontal axis title | `impactTitle` | string | `Impact` |  |
+| Likelihood level names, lowest first (comma separated, optional) | `likelihoodLabels` | string |  |  |
+| Impact level names, lowest first (comma separated, optional) | `impactLabels` | string |  |  |
+| Show the rating legend | `showLegend` | boolean | `true` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Toggle: first view | `textView1` | string | `Inherent` |  |
+| Toggle: second view | `textView2` | string | `Residual` |  |
+| Toggle: accessible name | `textViewGroup` | string | `Rating view` |  |
+| Score style legend: action for critical | `textActionCritical` | string | `Stop` |  |
+| Score style legend: action for high | `textActionHigh` | string | `Urgent action` |  |
+| Score style legend: action for medium | `textActionMedium` | string | `Action` |  |
+| Score style legend: action for low | `textActionLow` | string | `Monitor` |  |
+| Legend: appetite line ({score}) | `textAppetite` | string | `Appetite {score}` |  |
+| Legend: appetite line for the chosen group ({group}, {score}) | `textAppetiteGroup` | string | `{group} appetite {score}` |  |
+| Legend: appetite line when it is the lowest of the groups ({score}) | `textAppetiteMin` | string | `Lowest appetite {score}` |  |
+| Legend: appetite line when it is the highest of the groups ({score}) | `textAppetiteMax` | string | `Highest appetite {score}` |  |
+| Group chips: all | `textAll` | string | `All` |  |
+| Group chips: accessible name | `textGroupLabel` | string | `Filter by group` |  |
+| Export menu button | `textExport` | string | `Export` |  |
+| Export menu: PNG | `textExportPng` | string | `Download PNG` |  |
+| Export menu: CSV | `textExportCsv` | string | `Download CSV` |  |
+| Plot marker accessible name ({title}, {label}, {likelihood}, {l}, {impact}, {i}, {score}, {rating}) | `textMarkerLabel` | string | `{title}, {likelihood} {l}, {impact} {i}, score {score}, {rating}` |  |
+| Plot tooltip: movement line ({from}, {fromScore}, {to}, {toScore}) | `textTipMove` | string | `{from} {fromScore} to {to} {toScore}` |  |
+| Tooltip: position line ({likelihood}, {l}, {impact}, {i}) | `textTipPosition` | string | `{likelihood} {l}, {impact} {i}` |  |
+| Rating name: critical | `textCritical` | string | `Critical` |  |
+| Rating name: high | `textHigh` | string | `High` |  |
+| Rating name: medium | `textMedium` | string | `Medium` |  |
+| Rating name: low | `textLow` | string | `Low` |  |
+| One row is called | `textSingular` | string | `risk` |  |
+| Several rows are called | `textPlural` | string | `risks` |  |
+| Matrix accessible name (when there is no heading) | `textMatrix` | string | `Risk heat map` |  |
+| Cell accessible name ({likelihood}, {l}, {impact}, {i}, {rating}, {count}, {noun}) | `textCellLabel` | string | `{likelihood} {l}, {impact} {i}, {rating}, {count} {noun}` |  |
+| Tooltip: score line ({score}, {rating}) | `textTipScore` | string | `Score {score}: {rating}` |  |
+| Tooltip: count line ({count}, {noun}) | `textTipCount` | string | `{count} {noun}` |  |
+| Selected cell heading ({likelihood}, {l}, {impact}, {i}, {count}, {noun}) | `textSelected` | string | `{likelihood} {l}, {impact} {i}: {count} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {count} {noun} in the table: {likelihood} {l}, {impact} {i}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing in the selected cell | `textNone` | string | `Nothing in this cell.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| Rows left out of the matrix ({count}, {noun}) | `textUnscored` | string | `{count} not scored` |  |
+| No rows in the model | `textEmpty` | string | `No risks to show yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Risk heat map: choose a model in the component's properties.` |  |
+| Setup message: fields missing | `textNeedField` | string | `Risk heat map: choose the likelihood and impact fields.` |  |
+
+
+## NX Kit - Heat table
+
+XML tag: `<nxkit__heattable/>`
+
+NX Kit: heat table, attribute schema. A general tabular heat map. It groups a model's rows into a grid and colours each cell by its value on a continuous colour scale. Three layouts: matrix rows x columns of any two fields (site by category, product by month), each cell an aggregate (count, sum, average, minimum, maximum). cohort a retention style triangle: rows are cohorts (for example the month a CAPA was opened), columns are the periods since, each cell the share of the cohort reached by then. calendar a GitHub style calendar: weeks across, weekdays down, one cell per day. The scale is sequential (one colour, light to strong), diverging (low, middle and high colours around a midpoint) or bands (thresholds with a colour each, like risk ratings). Each row or column can have a scale of its own (rows in different units), or cells can be coloured by a status field (Green, Amber, Red) while still showing their number. Select a cell to list its rows underneath, or to filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to summarise (one row per record)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to summarise (one row per record) | `model` | model |  | Required |
+| Layout | `layout` | choice: Matrix (rows by columns), Cohort triangle, Calendar | `matrix` |  |
+| Matrix: row field | `rowField` | field |  |  |
+| Matrix: group the row field's dates by | `rowBucket` | choice: None (use the value as it is), Day, Week, Month, Quarter, Year | `none` |  |
+| Matrix: column field | `columnField` | field |  |  |
+| Matrix: group the column field's dates by | `columnBucket` | choice: None (use the value as it is), Day, Week, Month, Quarter, Year | `none` |  |
+| Cell value | `aggregate` | choice: Count of rows, Sum of the value field, Average of the value field, Minimum of the value field, Maximum of the value field | `count` |  |
+| Value field (a number; not needed to count rows) | `valueField` | field |  |  |
+| Title field for the list of rows (optional) | `titleField` | field |  |  |
+| Detail field for the list of rows (optional, shown beside the title) | `detailField` | field |  |  |
+| Treat this date as today (yyyy-mm-dd, optional; handy for demo data) | `asOf` | string |  |  |
+
+### Cohort layout
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Cohort date field (when the row joined its cohort, for example opened) | `cohortDateField` | field |  |  |
+| Event date field (when the event happened, for example closed) | `eventDateField` | field |  |  |
+| Cohort period | `cohortPeriod` | choice: Month, Week | `month` |  |
+| Columns after period 0 (periods since the cohort date) | `cohortPeriods` | number | `12` |  |
+| Percent of | `cohortBase` | choice: The whole cohort (every row with a cohort date), The cohort's period 0 value | `size` |  |
+| Cumulative (each cell includes the earlier periods) | `cohortCumulative` | boolean | `false` |  |
+
+### Calendar layout
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Date field (one cell per day) | `dateField` | field |  |  |
+| Show the last this many months | `calendarMonths` | number | `12` |  |
+| Or from this date (yyyy-mm-dd, replaces the last months) | `calendarFrom` | string |  |  |
+| Up to this date (yyyy-mm-dd, blank = today) | `calendarTo` | string |  |  |
+| Week starts on | `weekStart` | choice: Monday, Sunday | `mon` |  |
+
+### Colour scale
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Colour scale | `scale` | choice: Sequential (one colour, light to strong), Diverging (low, middle and high colours), Bands (thresholds, each with a colour) | `sequential` |  |
+| Sequential: colour | `scaleColour` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `primary` |  |
+| Diverging: low colour | `divergeLow` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `primary` |  |
+| Diverging: middle colour | `divergeMid` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `neutral` |  |
+| Diverging: high colour | `divergeHigh` | choice: Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) | `error` |  |
+| Diverging: midpoint (blank = the middle of the values) | `midpoint` | string |  |  |
+| Bands: band {n} starts at (a number; values below band 1 use band 1) (rows 1 to 6) | `band{n}From` | string |  |  |
+| Bands: band {n} colour (blank = a default) (rows 1 to 6) | `band{n}Colour` | choice: Default, Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) |  |  |
+| Bands: band {n} name (optional, shown in the legend) (rows 1 to 6) | `band{n}Label` | string |  |  |
+| Reverse the scale (lower is worse: the strongest colour goes to the smallest values) | `reverseScale` | boolean | `false` |  |
+| Scale starts at (blank = the smallest cell) | `scaleMin` | string |  |  |
+| Scale ends at (blank = the largest cell) | `scaleMax` | string |  |  |
+| Colour cells by | `colourBy` | choice: The cell value, The number shown (for example the percent of row) | `value` |  |
+| Matrix: colour each cell against | `scaleScope` | choice: Every cell (one scale for the whole grid), Its own row (each row uses the whole colour range: for rows in different units), Its own column | `all` |  |
+| Colour by this status field instead of the value (optional, for example Green / Amber / Red; the cell still shows its number) | `colourField` | field |  |  |
+| Status colours: status {n} (list from best to worst) (rows 1 to 8) | `colour{n}Value` | string |  |  |
+| Status colours: status {n} colour (rows 1 to 8) | `colour{n}Colour` | choice: Default (neutral), Primary, Error (red), Orange, Warning (amber), Success (green), Neutral (grey) |  |  |
+| When a cell holds several statuses, colour it by | `colourPick` | choice: The worst status, The latest status (by the date below) | `worst` |  |
+| Worst first: status {n} (optional; blank = the status colours reversed) (rows 1 to 8) | `colourOrder{n}Value` | string |  |  |
+| Date field for the latest status (blank = the column or row field that is grouped by date, else the last row) | `colourDateField` | field |  |  |
+
+### Order and limits
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Row order | `rowSort` | choice: Alphabetical (chronological for dates), Largest total first, Smallest total first | `alpha` |  |
+| Fixed row order: row {n} (listed rows come first, in this order) (rows 1 to 12) | `rowOrder{n}Value` | string |  |  |
+| Column order | `columnSort` | choice: Alphabetical (chronological for dates), Largest total first, Smallest total first | `alpha` |  |
+| Fixed column order: column {n} (listed columns come first, in this order) (rows 1 to 12) | `columnOrder{n}Value` | string |  |  |
+| Most rows to show (the rest join Other; the latest are kept for dates) | `maxRows` | number | `25` |  |
+| Most columns to show (the rest join Other; the latest are kept for dates) | `maxColumns` | number | `30` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Row axis title (optional, shown in the top left corner) | `rowTitle` | string |  |  |
+| Column axis title (optional, shown above the columns) | `columnTitle` | string |  |  |
+| Show in each cell | `cellDisplay` | choice: Automatic (the value, or nothing on a calendar), The value, Percent of the row, Percent of the column, Percent of the total, Nothing (colour only) | `auto` |  |
+| Decimal places (blank = automatic) | `decimals` | string |  |  |
+| Prefix for values (for example $) | `valuePrefix` | string |  |  |
+| Suffix for values (for example d) | `valueSuffix` | string |  |  |
+| Show totals (a total column and row; the cohort size on a cohort) | `showTotals` | boolean | `false` |  |
+| Show the colour legend | `showLegend` | boolean | `true` |  |
+| Cell width in px (0 = automatic for the layout) | `cellSize` | number | `0` |  |
+| Compact (smaller type and tighter cells) | `compact` | boolean | `false` |  |
+| Scroll vertically beyond this height in px (0 = never; headers stay in view) | `maxHeight` | number | `0` |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name | `exportName` | string | `heat-table.csv` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a cell is selected (optional) | `targetModel` | model |  |  |
+| Filtered model: its field for the rows (matrix row field, cohort date, or calendar date; blank = same name) | `targetRowField` | string |  |  |
+| Filtered model: its field for the columns (matrix column field, or cohort event date; blank = same name) | `targetColumnField` | string |  |  |
+| List the selected cell's rows underneath | `listRows` | boolean | `true` |  |
+| Most rows to list underneath | `listMax` | number | `25` |  |
+| Publish this event when a cell is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Month names, January first (comma separated) | `textMonths` | string | `Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec` |  |
+| Weekday names, Monday first (comma separated) | `textWeekdays` | string | `Mon, Tue, Wed, Thu, Fri, Sat, Sun` |  |
+| Total | `textTotal` | string | `Total` |  |
+| Rows or columns grouped together | `textOther` | string | `Other` |  |
+| Row or column with no value | `textBlank` | string | `(blank)` |  |
+| Cohort size column | `textCohortSize` | string | `Size` |  |
+| Cohort column heading, months ({n}) | `textOffsetMonth` | string | `Month {n}` |  |
+| Cohort column heading, weeks ({n}) | `textOffsetWeek` | string | `Week {n}` |  |
+| Measure name: count | `textCount` | string | `Count` |  |
+| Measure name: sum | `textSum` | string | `Sum` |  |
+| Measure name: average | `textAverage` | string | `Average` |  |
+| Measure name: minimum | `textMin` | string | `Minimum` |  |
+| Measure name: maximum | `textMax` | string | `Maximum` |  |
+| Measure name on a cohort | `textCohortMeasure` | string | `Share of cohort` |  |
+| Cohort value ({pct}, {count}, {base}) | `textCohortValue` | string | `{pct} ({count} of {base})` |  |
+| One row is called | `textSingular` | string | `record` |  |
+| Several rows are called | `textPlural` | string | `records` |  |
+| Grid accessible name (when there is no heading) | `textGrid` | string | `Heat table` |  |
+| Cell accessible name ({cell} = row and column together, {row}, {column}, {value}, {n}, {noun}) | `textCellLabel` | string | `{cell}: {value}, {n} {noun}` |  |
+| Tooltip: first line ({cell}, {row}, {column}) | `textTipTitle` | string | `{cell}` |  |
+| Tooltip: value line ({measure}, {value}) | `textTipValue` | string | `{measure}: {value}` |  |
+| Tooltip: rows line ({n}, {noun}) | `textTipRows` | string | `{n} {noun}` |  |
+| Percent ({n}) | `textPercent` | string | `{n}%` |  |
+| Week heading in full ({date}) | `textWeekOf` | string | `Week of {date}` |  |
+| Quarter heading ({n}, {year}) | `textQuarter` | string | `Q{n} {year}` |  |
+| Legend: each row has its own scale | `textScaledRow` | string | `Scaled per row` |  |
+| Legend: each column has its own scale | `textScaledColumn` | string | `Scaled per column` |  |
+| Legend: low end of a row or column scale | `textScaleLow` | string | `Low` |  |
+| Legend: high end of a row or column scale | `textScaleHigh` | string | `High` |  |
+| Legend: cells with no status | `textNoStatus` | string | `No status` |  |
+| Tooltip and accessible name: status ({status}) | `textTipStatus` | string | `Status: {status}` |  |
+| Legend: last band ({a}) | `textBandLast` | string | `{a}+` |  |
+| Legend: whole number band ({a} to {b}) | `textBandRange` | string | `{a}-{b}` |  |
+| Legend: band with decimals ({a}, {b}) | `textBandRangeOpen` | string | `{a} to under {b}` |  |
+| Selected cell heading ({cell}, {row}, {column}, {n}, {noun}) | `textSelected` | string | `{cell}: {n} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {n} {noun} in the table: {cell}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing in the selected cell | `textNone` | string | `Nothing in this cell.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| Rows left out for a missing or invalid date ({n}, {noun}) | `textSkipped` | string | `{n} {noun} left out (no usable date)` |  |
+| A grouped or blank cell cannot filter another model | `textOtherNoFilter` | string | `This cell groups several values, so the table isn't filtered.` |  |
+| Download button | `textExport` | string | `Download CSV` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Heat table: choose a model in the component's properties.` |  |
+| Setup message: matrix fields missing | `textNeedMatrix` | string | `Heat table: choose the row and column fields.` |  |
+| Setup message: cohort fields missing | `textNeedCohort` | string | `Heat table: choose the cohort date and event date fields.` |  |
+| Setup message: calendar field missing | `textNeedCalendar` | string | `Heat table: choose the date field.` |  |
+
+
+## NX Kit - Treemap
+
+XML tag: `<nxkit__treemap/>`
+
+NX Kit: heat treemap, attribute schema. Rectangles sized by one measure and coloured by another, grouped by up to two levels (for example risks by category then site, sized by residual score and coloured by rating band). Each row of any page model is a tile, or the tiles are the groups themselves (aggregate mode). Colour by rating bands, a sequential or diverging scale, or by category. Click a group header to zoom in, click a tile to select it: that either lists the rows underneath or filters another model on the page. Tiles can be reached and used from the keyboard. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to show (one row per item)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to show (one row per item) | `model` | model |  | Required |
+| Group by (level 1) | `groupField` | field |  |  |
+| Then group by (level 2, optional) | `subgroupField` | field |  |  |
+| Tile label field (one tile per row) | `labelField` | field |  |  |
+| Tiles are | `leafMode` | choice: Rows (one tile per row, grouped), Groups (one tile per deepest group, rows combined) | `rows` |  |
+| Title field for the list of rows (optional, defaults to the tile label) | `titleField` | field |  |  |
+
+### Size and colour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Size field (number; blank, zero and negative rows are left out) | `sizeField` | field |  |  |
+| Combine sizes by (groups mode; a tile per row only needs sum or count) | `sizeAggregate` | choice: Sum, Count of rows (no size field needed), Average | `sum` |  |
+| Name of the size measure | `sizeLabel` | string | `Size` |  |
+| Colour field (number, or text for category colours) | `colourField` | field |  |  |
+| Colour by | `colourMode` | choice: Rating bands, Sequential scale, Diverging scale (around a midpoint), Category (one colour per value) | `bands` |  |
+| Colour of a group or combined tile | `colourAggregate` | choice: Average, weighted by size, Worst (highest value; furthest from the midpoint on a diverging scale) | `weighted` |  |
+| Name of the colour measure | `colourLabel` | string | `Colour` |  |
+| Sequential and diverging: lowest value (blank = lowest in the data) | `colourMin` | number |  |  |
+| Sequential and diverging: highest value (blank = highest in the data) | `colourMax` | number |  |  |
+| Sequential: colour at the high end (the low end is pale) | `sequentialColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `primary` |  |
+| Diverging: midpoint value | `midpoint` | number | `0` |  |
+| Diverging: colour below the midpoint | `negativeColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `error` |  |
+| Diverging: colour above the midpoint | `positiveColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+| Category colour {n}: value (rows 1 to 12) | `cat{n}Value` | string |  |  |
+| Category colour {n}: colour (or a #hex colour in the text form) (rows 1 to 12) | `cat{n}Colour` | choice: Automatic, Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) |  |  |
+
+### Rating bands
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Band {n}: name (rows run from the lowest band up) (rows 1 to 6) | `band{n}Label` | string | `Low` |  |
+| Band {n}: starts at this value (not needed for band 1) (rows 1 to 6) | `band{n}From` | number |  |  |
+| Band {n}: colour (rows 1 to 6) | `band{n}Colour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a tile is selected (optional, instead of the list underneath) | `targetModel` | model |  |  |
+| Filtered model: its group field name (blank = same name) | `targetGroupField` | string |  |  |
+| Filtered model: its sub-group field name (blank = same name) | `targetSubgroupField` | string |  |  |
+| Filtered model: its tile label field name (blank = same name) | `targetLabelField` | string |  |  |
+| Tile per row: also filter on the tile label, so only that row stays | `filterLeaf` | boolean | `true` |  |
+| Most rows to list under the map | `listMax` | number | `25` |  |
+| Publish this event when a tile is selected or cleared (optional) | `clickEvent` | string |  |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `treemap` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Map height (px) | `height` | number | `420` |  |
+| Compact tiles (smaller type and headers) | `compact` | boolean | `false` |  |
+| Show the colour legend | `showLegend` | boolean | `true` |  |
+| Show each group's total in its header | `showTotals` | boolean | `true` |  |
+| Show each group's colour as a dot in its header | `showGroupColour` | boolean | `true` |  |
+| Animate zooming | `animate` | boolean | `true` |  |
+| Size: decimal places | `sizeDecimals` | number | `0` |  |
+| Size: before the number (for example $) | `sizePrefix` | string |  |  |
+| Size: after the number (for example k) | `sizeSuffix` | string |  |  |
+| Colour value: decimal places | `colourDecimals` | number | `1` |  |
+| Colour value: before the number | `colourPrefix` | string |  |  |
+| Colour value: after the number (for example %) | `colourSuffix` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| One row is called | `textSingular` | string | `item` |  |
+| Several rows are called | `textPlural` | string | `items` |  |
+| Map accessible name (when there is no heading) | `textMap` | string | `Treemap` |  |
+| Zoom path accessible name | `textBreadcrumb` | string | `Treemap path` |  |
+| Zoom path: the top level | `textAll` | string | `All` |  |
+| Name for blank group values | `textBlank` | string | `(blank)` |  |
+| Tile without a label | `textUntitled` | string | `(untitled)` |  |
+| Legend: more categories than fit | `textOther` | string | `Other` |  |
+| Legend and tooltip: no colour value | `textNoColour` | string | `No value` |  |
+| Band range: lowest band ({to}) | `textRangeUnder` | string | `under {to}` |  |
+| Band range: middle bands ({from}, {to}) | `textRangeBetween` | string | `{from} to under {to}` |  |
+| Band range: highest band ({from}) | `textRangeOver` | string | `{from} and over` |  |
+| Tooltip: size line ({label}, {value}, {share}) | `textTipSize` | string | `{label}: {value} ({share} of total)` |  |
+| Tooltip: colour line ({label}, {value}, {band}) | `textTipColour` | string | `{label}: {value}{band}` |  |
+| Tooltip: rows combined ({count}, {noun}) | `textTipCount` | string | `{count} {noun}` |  |
+| Tile accessible name ({path}, {size}, {colour}) | `textTileLabel` | string | `{path}. {size}. {colour}` |  |
+| Group header accessible name ({path}, {size}, {colour}) | `textGroupLabel` | string | `{path}. {size}. {colour}. Zoom in` |  |
+| Selected tile heading ({path}, {size}, {count}, {noun}) | `textSelected` | string | `{path}: {size}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {path} in the table` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Download CSV button | `textExport` | string | `Download CSV` |  |
+| CSV: rating column heading | `textCsvRating` | string | `Rating` |  |
+| Rows left out of the map ({count}, {noun}) | `textExcluded` | string | `{count} not shown (size is blank, zero or negative)` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Rows exist but none has a size | `textNothing` | string | `No rows have a size to show.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Treemap: choose a model in the component's properties.` |  |
+| Setup message: no group field | `textNeedGroup` | string | `Treemap: choose the field to group by.` |  |
+| Setup message: no size field | `textNeedSize` | string | `Treemap: choose the size field, or set Combine sizes by to Count.` |  |
+
+
+## NX Kit - Waterfall chart
+
+XML tag: `<nxkit__waterfall/>`
+
+NX Kit: waterfall chart, attribute schema. A waterfall (bridge) chart: how a start value moves to an end value through increases and decreases, or how parts build up to a total. Three ways to get the steps: rows one row of the model per step (a label and a value), with an optional row type field whose values mark a row as a total or a subtotal. roll up the model's rows grouped by a field, one step per group (sum, count or average of a value field), ordered by value, by label or in a fixed order, with the smallest groups combined into Other. difference a roll up where each group's step is field A minus field B (for example inherent minus residual score), so the chart runs from the total of A to the total of B. Columns or horizontal bars, build-up or build-down, connectors, value labels, legend and tooltips. Click a step to list its rows or filter another model. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to chart
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to chart | `model` | model |  | Required |
+| Steps come from | `dataMode` | choice: Rows (one row per step), Roll up (group the rows by a field, one step per group), Difference (group the rows; each step is field A minus field B) | `rows` |  |
+| Rows: step label field | `labelField` | field |  |  |
+| Roll up and difference: group by | `groupField` | field |  |  |
+| Roll up and difference: combine each group's rows by | `aggregate` | choice: Sum, Count of rows (no value field needed), Average | `sum` |  |
+| Value field (a number: the step in rows mode, the value to combine in roll up) | `valueField` | field |  |  |
+| Difference: field A (the start bar is its total) | `fieldA` | field |  |  |
+| Difference: field B (the end bar is its total; each step is A minus B) | `fieldB` | field |  |  |
+| Rows: row type field (optional; marks total and subtotal rows) | `typeField` | field |  |  |
+| Rows: row type value {n} (rows 1 to 4) | `type{n}Value` | string |  |  |
+| Rows: rows with type value {n} are (rows 1 to 4) | `type{n}Kind` | choice: A total, A subtotal, A step | `total` |  |
+| Rows: a total or subtotal row's height | `totalValueFrom` | choice: The running total so far (its value field is ignored), Its own value (the running total restarts from it) | `computed` |  |
+| Rows: sort steps by (optional; blank = the model's order) | `sortField` | field |  |  |
+| Rows: sort direction | `sortDirection` | choice: Ascending, Descending | `asc` |  |
+| Title field for the list of a step's rows (optional) | `titleField` | field |  |  |
+| Detail field for the list of a step's rows (optional, shown beside the title) | `detailField` | field |  |  |
+
+### Order and limits
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Roll up: order the steps by | `orderBy` | choice: Size, largest first, Size, largest last, Label (A to Z), A fixed order (listed below; the rest follow, largest first), As the rows come (first appearance) | `valueDesc` |  |
+| Fixed order: step {n} (a group value) (rows 1 to 12) | `order{n}Value` | string |  |  |
+| Fixed order: after step {n}, add a subtotal named (optional) (rows 1 to 12) | `order{n}Subtotal` | string |  |  |
+| Roll up: show at most this many steps, the rest combined as Other (0 = all) | `topN` | number | `0` |  |
+
+### Start and end
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Start bar (difference mode always starts at the total of field A) | `startMode` | choice: None (steps build up from zero), A fixed number, The total of a field | `none` |  |
+| Start bar: fixed number | `startValue` | number | `0` |  |
+| Start bar: total of this field (summed over the model's rows) | `startField` | field |  |  |
+| Start bar label | `startLabel` | string | `Start` |  |
+| Show the end bar (the computed total) | `showEnd` | boolean | `true` |  |
+| End bar label | `endLabel` | string | `Total` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Subheading (optional) | `subtitle` | string |  |  |
+| Bars | `orientation` | choice: Vertical columns, Horizontal bars | `vertical` |  |
+| Style | `variant` | choice: Build-up (from the start, step by step to the total), Build-down (the total first, then each step taken away from it) | `up` |  |
+| Vertical: plot height (px; horizontal bars size to the number of steps) | `height` | number | `300` |  |
+| Compact (smaller type, thinner bars) | `compact` | boolean | `false` |  |
+| Show connector lines between bars | `showConnectors` | boolean | `true` |  |
+| Show values on the bars | `showValues` | boolean | `true` |  |
+| Show + and − on step values | `showSign` | boolean | `true` |  |
+| Also show each step as a percentage of the start (of the end total when there is no start) | `showPercent` | boolean | `false` |  |
+| Decimal places | `decimals` | number | `0` |  |
+| Before each value (for example $) | `valuePrefix` | string |  |  |
+| After each value (for example %) | `valueSuffix` | string |  |  |
+| Shorten large numbers (12.4k, 3.1m) | `compactNumbers` | boolean | `false` |  |
+| Show the value axis | `showAxis` | boolean | `false` |  |
+| Show gridlines | `showGridlines` | boolean | `false` |  |
+| Value axis label (optional, for example the unit) | `axisLabel` | string |  |  |
+| Show the legend | `showLegend` | boolean | `true` |  |
+
+### Colours
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Increase colour | `increaseColour` | choice: Success (green), Error (red), Primary, Neutral (grey), Orange, Warning (amber) | `success` |  |
+| Decrease colour | `decreaseColour` | choice: Success (green), Error (red), Primary, Neutral (grey), Orange, Warning (amber) | `error` |  |
+| A decrease is good (swap the two colours, for example savings or risk reduction) | `decreaseIsGood` | boolean | `false` |  |
+| Start, end and total colour | `totalColour` | choice: Success (green), Error (red), Primary, Neutral (grey), Orange, Warning (amber) | `primary` |  |
+| Subtotal colour (shown lighter) | `subtotalColour` | choice: Success (green), Error (red), Primary, Neutral (grey), Orange, Warning (amber) | `primary` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Filter this model when a step is selected (optional) | `targetModel` | model |  |  |
+| Filtered model: its field for the step (the label or group field; blank = same name) | `targetField` | string |  |  |
+| List the selected step's rows underneath | `listRows` | boolean | `true` |  |
+| Most rows to list underneath | `listMax` | number | `25` |  |
+| Publish this event when a step is selected or cleared (optional) | `clickEvent` | string |  |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `waterfall` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| One row is called | `textSingular` | string | `record` |  |
+| Several rows are called | `textPlural` | string | `records` |  |
+| Chart accessible name (when there is no heading) | `textChart` | string | `Waterfall chart` |  |
+| Legend and accessible name: increase | `textIncrease` | string | `Increase` |  |
+| Legend and accessible name: decrease | `textDecrease` | string | `Decrease` |  |
+| Legend and accessible name: total | `textTotal` | string | `Total` |  |
+| Legend and accessible name: subtotal | `textSubtotal` | string | `Subtotal` |  |
+| Steps combined beyond the most to show | `textOther` | string | `Other` |  |
+| Group or label with no value | `textBlank` | string | `(blank)` |  |
+| Listed row without a title | `textUntitled` | string | `(untitled)` |  |
+| Percentage ({n}) | `textPercent` | string | `{n}%` |  |
+| Value with its percentage on a bar ({value}, {percent}) | `textValuePercent` | string | `{value} ({percent})` |  |
+| Short numbers: thousands suffix | `textThousands` | string | `k` |  |
+| Short numbers: millions suffix | `textMillions` | string | `m` |  |
+| Short numbers: billions suffix | `textBillions` | string | `b` |  |
+| Step accessible name ({label}, {value}, {kind}, {from}, {to}, {percent}) | `textStepLabel` | string | `{label}, {value}, {kind}, from {from} to {to}` |  |
+| Start, end and total accessible name ({label}, {value}, {kind}) | `textTotalLabel` | string | `{label}, {value}, {kind}` |  |
+| Tooltip: value line ({value}, {kind}) | `textTipValue` | string | `{value} · {kind}` |  |
+| Tooltip: running total line ({from}, {to}) | `textTipRange` | string | `From {from} to {to}` |  |
+| Tooltip: percentage line ({percent}, {base}) | `textTipPercent` | string | `{percent} of {base}` |  |
+| Tooltip: rows line ({n}, {noun}) | `textTipRows` | string | `{n} {noun}` |  |
+| Selected step heading ({label}, {value}, {n}, {noun}) | `textSelected` | string | `{label}: {value}, {n} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {label} in the table` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Selected step has no rows | `textNone` | string | `No rows in this step.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| A combined or blank step cannot filter another model | `textOtherNoFilter` | string | `This step combines several values, so the table isn't filtered.` |  |
+| CSV heading: step | `textCsvStep` | string | `Step` |  |
+| CSV heading: type | `textCsvType` | string | `Type` |  |
+| CSV heading: value | `textCsvValue` | string | `Value` |  |
+| CSV heading: running total before | `textCsvFrom` | string | `From` |  |
+| CSV heading: running total after | `textCsvTo` | string | `To` |  |
+| CSV heading: percentage | `textCsvPercent` | string | `Percent` |  |
+| CSV heading: rows | `textCsvRows` | string | `Rows` |  |
+| Download button | `textExport` | string | `Download CSV` |  |
+| Rows left out for a missing value ({n}, {noun}) | `textExcluded` | string | `{n} {noun} left out (no value)` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter or download failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Waterfall: choose a model in the component's properties.` |  |
+| Setup message: rows mode fields missing | `textNeedRows` | string | `Waterfall: choose the step label and value fields.` |  |
+| Setup message: roll up fields missing | `textNeedRollup` | string | `Waterfall: choose the field to group by and the value field (or combine by Count).` |  |
+| Setup message: difference fields missing | `textNeedDifference` | string | `Waterfall: choose the field to group by, field A and field B.` |  |
+
+
+## NX Kit - Scoring table
+
+XML tag: `<nxkit__scorecard/>`
+
+NX Kit: scoring table, attribute schema. A decision matrix, the consulting way of comparing options against criteria. Each row of a page model is an option (a vendor, a solution, a partner); the criteria are numbered slots, each a field holding the option's score on a scale (1 to 5 by default). Each score is drawn as a Harvey ball (empty, quarter, half, three quarters, full; or empty, half, full), with a legend that says what each fill means. Criteria can carry a weight, a direction (higher or lower is better) and a group heading; a criterion can also show its value as a number, a tick or cross, or text. A weighted total column (as a percent or a score) can sort the rows, and the top option, or the one a field marks as recommended, is highlighted with a tag. Transposed layout puts the criteria down the side and the options across the top. Select an option to filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model of options (one row per option, for example a vendor)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model of options (one row per option, for example a vendor) | `model` | model |  | Required |
+| Option name field | `labelField` | field |  |  |
+| Option subtitle field (optional, shown under the name) | `subtitleField` | field |  |  |
+| Recommended field (optional, yes or no; used when the highlight is set to this field) | `recommendedField` | field |  |  |
+| Detail field (optional, shown when an option is selected) | `detailField` | field |  |  |
+
+### Criteria
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Criterion {n}: field (rows 1 to 10) | `crit{n}Field` | field |  |  |
+| Criterion {n}: column heading (blank = the field name) (rows 1 to 10) | `crit{n}Label` | string |  |  |
+| Criterion {n}: show as (rows 1 to 10) | `crit{n}Show` | choice: Harvey ball (the score on the scale), Number (the value as it is), Tick or cross (yes or no), Text (the value as it is) | `ball` |  |
+| Criterion {n}: weight (a number; blank = 1 for a Harvey ball; a number or tick counts in the total only with a weight; 0 = shown but not counted) (rows 1 to 10) | `crit{n}Weight` | string |  |  |
+| Criterion {n}: direction (rows 1 to 10) | `crit{n}Direction` | choice: Higher is better, Lower is better | `higher` |  |
+| Criterion {n}: group heading (optional; next criteria with the same heading share it) (rows 1 to 10) | `crit{n}Group` | string |  |  |
+| Criterion {n}: prefix for a number (optional, for example $) (rows 1 to 10) | `crit{n}Prefix` | string |  |  |
+| Criterion {n}: suffix for a number (optional, for example d) (rows 1 to 10) | `crit{n}Suffix` | string |  |  |
+
+### Scale and balls
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Scale minimum (an empty ball) | `scaleMin` | number | `1` |  |
+| Scale maximum (a full ball) | `scaleMax` | number | `5` |  |
+| Ball levels | `levels` | choice: 5 levels (empty, quarter, half, three quarters, full), 3 levels (empty, half, full) | `5` |  |
+| Ball colour | `ballColour` | choice: Primary, Text colour, By level (red to green) | `primary` |  |
+| Show the score beside each ball | `showNumbers` | boolean | `false` |  |
+| Ball size in px (0 = automatic) | `ballSize` | number | `0` |  |
+| A missing score | `missingAs` | choice: Counts as the lowest score in the total, Is left out of that option's total | `zero` |  |
+
+### Weighted total
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Show the weighted total | `showTotal` | boolean | `true` |  |
+| Show the total as | `totalFormat` | choice: A percent (100% = the best score on every criterion), A score on the scale (weighted average) | `percent` |  |
+| Decimal places in the total (blank = automatic: none for a percent, one for a score) | `totalDecimals` | string |  |  |
+| Show a bar under the total | `showTotalBar` | boolean | `true` |  |
+| Show each criterion's share of the weight under its heading | `showWeights` | boolean | `true` |  |
+| Order the options by | `sortBy` | choice: The model's order, Weighted total, highest first, Name | `model` |  |
+| Viewers can sort by clicking a column heading | `sortable` | boolean | `true` |  |
+| Highlight | `highlight` | choice: Nothing, The option with the highest total, Options the recommended field marks yes | `top` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Subheading (optional) | `subtitle` | string |  |  |
+| Layout | `layout` | choice: Options down the side, criteria across, Transposed: criteria down the side, options across (few options, many criteria) | `rows` |  |
+| Show the legend (needed: a Harvey ball can't be read without it) | `showLegend` | boolean | `true` |  |
+| Decimal places for numbers (blank = automatic) | `decimals` | string |  |  |
+| Compact (smaller type, balls and padding) | `compact` | boolean | `false` |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name | `exportName` | string | `scoring-table.csv` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Viewers can select an option (click a row, or Enter on its name) | `selectable` | boolean | `true` |  |
+| Filter this model when an option is selected (optional) | `targetModel` | model |  |  |
+| Filter {n}: option field to match (blank on filter 1 = the option name field) (rows 1 to 3) | `filter{n}Field` | field |  |  |
+| Filter {n}: the filtered model's field (blank = same name) (rows 1 to 3) | `filter{n}Target` | string |  |  |
+| Publish this event when an option is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading of the option column | `textOption` | string | `Option` |  |
+| Download: heading of the subtitle column | `textSubtitleColumn` | string | `Details` |  |
+| Heading of the criterion column (transposed layout) | `textCriterion` | string | `Criterion` |  |
+| Heading of the weighted total | `textTotal` | string | `Weighted score` |  |
+| Recommended tag | `textRecommended` | string | `Recommended` |  |
+| Weight under a heading ({pct}) | `textWeightShare` | string | `{pct}% weight` |  |
+| Under a heading when lower is better | `textLowerBetter` | string | `lower is better` |  |
+| 5 levels: empty ball (rows 1 to 5) | `textLevel{n}` | string | `Poor` |  |
+| Legend entry ({label}, {value} = the score it stands for) | `textLegendItem` | string | `{label} ({value})` |  |
+| Legend heading | `textLegendTitle` | string | `Key` |  |
+| Legend note on a percent total ({min}, {max}) | `textLegendPercent` | string | `Weighted score: the weighted average of the scored criteria, where {max} on every one is 100%.` |  |
+| Legend note on a score total ({min}, {max}) | `textLegendScore` | string | `Weighted score: the weighted average of the scored criteria, on the {min} to {max} scale.` |  |
+| Ball accessible name and tooltip ({option}, {criterion}, {value}, {min}, {max}, {level}) | `textCellLabel` | string | `{option}, {criterion}: {value} of {max}, {level}` |  |
+| Number, tick or text accessible name ({option}, {criterion}, {value}) | `textValueLabel` | string | `{option}, {criterion}: {value}` |  |
+| Accessible name of a missing value ({option}, {criterion}) | `textNoValue` | string | `{option}, {criterion}: no score` |  |
+| Total accessible name ({option}, {total}, {value}) | `textTotalLabel` | string | `{option}, {total}: {value}` |  |
+| Shown for a missing value | `textMissing` | string | `–` |  |
+| Yes (tick) | `textYes` | string | `Yes` |  |
+| No (cross) | `textNo` | string | `No` |  |
+| Percent ({n}) | `textPercent` | string | `{n}%` |  |
+| Sort button accessible name ({column}) | `textSortBy` | string | `Sort by {column}` |  |
+| Option button accessible name ({option}) | `textSelect` | string | `Select {option}` |  |
+| Table accessible name (when there is no heading) | `textTable` | string | `Scoring table` |  |
+| Selected option heading ({option}, {total}) | `textSelected` | string | `Selected: {option}` |  |
+| Heading when another model is filtered ({option}, {total}) | `textFiltered` | string | `Showing records for {option}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Download button | `textExport` | string | `Download CSV` |  |
+| No rows in the model | `textEmpty` | string | `No options to compare yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Scoring table: choose a model in the component's properties.` |  |
+| Setup message: name field or criteria missing | `textNeedFields` | string | `Scoring table: choose the option name field and at least one criterion.` |  |
+
+
+## NX Kit - 2x2 matrix
+
+XML tag: `<nxkit__quadrant/>`
+
+NX Kit: 2x2 matrix (bubble chart), attribute schema. One bubble per row of any page model (or per group of rows), placed by two number fields, optionally sized by a third and coloured by a category or a number. Dividers split the plot into four named quadrants: impact against effort, growth against share, potential against performance and so on. Click a bubble (or, optionally, a quadrant) to list its rows underneath or to filter another model on the page. Bubbles can be reached and used from the keyboard. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to show (one row per item)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to show (one row per item) | `model` | model |  | Required |
+| X field (number, across) | `xField` | field |  |  |
+| Y field (number, up) | `yField` | field |  |  |
+| Label field (shown beside bubbles and in the tooltip) | `labelField` | field |  |  |
+| Roll rows up into one bubble per value of (optional) | `groupField` | field |  |  |
+| Rolled up: X is the | `xAggregate` | choice: Sum, Average, Count of rows (no field needed), Lowest, Highest | `sum` |  |
+| Rolled up: Y is the | `yAggregate` | choice: Sum, Average, Count of rows (no field needed), Lowest, Highest | `average` |  |
+| Title field for the list of rows (optional; blank = the label field, or one line per bubble when rolled up) | `titleField` | field |  |  |
+
+### Axes
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| X axis title (also names the X value in the tooltip) | `xLabel` | string | `X` |  |
+| Y axis title (also names the Y value in the tooltip) | `yLabel` | string | `Y` |  |
+| X axis: lowest value (blank = automatic) | `xMin` | number |  |  |
+| X axis: highest value (blank = automatic) | `xMax` | number |  |  |
+| Y axis: lowest value (blank = automatic) | `yMin` | number |  |  |
+| Y axis: highest value (blank = automatic) | `yMax` | number |  |  |
+| X axis: log scale (bubbles at zero or below are left out) | `xLog` | boolean | `false` |  |
+| X axis: reverse (high values on the left) | `xReverse` | boolean | `false` |  |
+| Y axis: reverse (high values at the bottom) | `yReverse` | boolean | `false` |  |
+| X: decimal places | `xDecimals` | number | `0` |  |
+| X: before the number (for example $) | `xPrefix` | string |  |  |
+| X: after the number (for example %) | `xSuffix` | string |  |  |
+| X: short numbers (12.5K, 3.4M) | `xCompact` | boolean | `false` |  |
+| Y: decimal places | `yDecimals` | number | `0` |  |
+| Y: before the number (for example $) | `yPrefix` | string |  |  |
+| Y: after the number (for example %) | `ySuffix` | string |  |  |
+| Y: short numbers (12.5K, 3.4M) | `yCompact` | boolean | `false` |  |
+| Show grid lines | `showGrid` | boolean | `true` |  |
+
+### Quadrants
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Vertical divider (splits X) | `xDivider` | choice: No divider, At a fixed value, Halfway along the axis, Median of the bubbles, Average of the bubbles | `midpoint` |  |
+| Vertical divider: at this X value | `xDividerValue` | number |  |  |
+| Horizontal divider (splits Y) | `yDivider` | choice: No divider, At a fixed value, Halfway along the axis, Median of the bubbles, Average of the bubbles | `midpoint` |  |
+| Horizontal divider: at this Y value | `yDividerValue` | number |  |  |
+| Show where each divider sits | `showDividerValues` | boolean | `true` |  |
+| Top left quadrant name (for example Major projects) | `quadTopLeft` | string |  |  |
+| Top right quadrant name (for example Quick wins) | `quadTopRight` | string |  |  |
+| Bottom left quadrant name (for example Thankless tasks) | `quadBottomLeft` | string |  |  |
+| Bottom right quadrant name (for example Fill-ins) | `quadBottomRight` | string |  |  |
+| Tint alternate quadrants (subtle) | `quadTint` | boolean | `false` |  |
+| Highlight one quadrant | `highlightQuadrant` | choice: None, Top left, Top right, Bottom left, Bottom right |  |  |
+| Highlight colour | `highlightColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+| Click a quadrant to select every bubble in it | `quadrantClick` | boolean | `false` |  |
+
+### Size and colour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Size field (number; bubble area follows it; optional) | `sizeField` | field |  |  |
+| Rolled up: size is the | `sizeAggregate` | choice: Sum, Average, Count of rows (no field needed), Lowest, Highest | `sum` |  |
+| Name of the size measure | `sizeLabel` | string | `Size` |  |
+| Smallest bubble radius (px) | `sizeMin` | number | `5` |  |
+| Largest bubble radius (px) | `sizeMax` | number | `30` |  |
+| Bubble radius when there is no size field (px) | `pointRadius` | number | `8` |  |
+| Size: decimal places | `sizeDecimals` | number | `0` |  |
+| Size: before the number (for example $) | `sizePrefix` | string |  |  |
+| Size: after the number | `sizeSuffix` | string |  |  |
+| Size: short numbers (12.5K, 3.4M) | `sizeCompact` | boolean | `false` |  |
+| Colour field (text for category colours, or a number; optional) | `colourField` | field |  |  |
+| Colour by | `colourMode` | choice: Category (one colour per value), Rating bands (number), Sequential scale (number) | `category` |  |
+| Name of the colour measure | `colourLabel` | string | `Colour` |  |
+| Colour value: decimal places | `colourDecimals` | number | `1` |  |
+| Colour value: before the number | `colourPrefix` | string |  |  |
+| Colour value: after the number | `colourSuffix` | string |  |  |
+| Sequential: lowest value (blank = lowest in the data) | `colourMin` | number |  |  |
+| Sequential: highest value (blank = highest in the data) | `colourMax` | number |  |  |
+| Sequential: colour at the high end (the low end is pale) | `sequentialColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `primary` |  |
+| Bubble colour when there is no colour field | `pointColour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `primary` |  |
+| Category colour {n}: value (rows 1 to 12) | `cat{n}Value` | string |  |  |
+| Category colour {n}: colour (rows 1 to 12) | `cat{n}Colour` | choice: Automatic, Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) |  |  |
+
+### Rating bands
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Band {n}: name (rows run from the lowest band up) (rows 1 to 6) | `band{n}Label` | string | `Low` |  |
+| Band {n}: starts at this value (not needed for band 1) (rows 1 to 6) | `band{n}From` | number |  |  |
+| Band {n}: colour (rows 1 to 6) | `band{n}Colour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| List the selected rows under the chart | `showList` | boolean | `true` |  |
+| Most rows to list under the chart | `listMax` | number | `25` |  |
+| Filter this model when a bubble or quadrant is selected (optional) | `targetModel` | model |  |  |
+| One bubble per row: field that identifies the row (blank = the label field) | `matchField` | field |  |  |
+| Filtered model: its field for that value (blank = same name) | `targetMatchField` | string |  |  |
+| Filtered model: its field for the roll-up value (blank = same name) | `targetGroupField` | string |  |  |
+| Quadrant filter: the filtered model's X field (blank = same name) | `targetXField` | string |  |  |
+| Quadrant filter: the filtered model's Y field (blank = same name) | `targetYField` | string |  |  |
+| Publish this event when the selection changes (optional) | `clickEvent` | string |  |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `matrix` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Subheading (optional) | `subtitle` | string |  |  |
+| Chart height (px; shorter on narrow screens) | `height` | number | `460` |  |
+| Compact (smaller type and margins) | `compact` | boolean | `false` |  |
+| Bubble labels | `labels` | choice: Where there is room (shortened or hidden otherwise), Only for the selected bubbles, None (tooltip only) | `room` |  |
+| Show the colour and size legend | `showLegend` | boolean | `true` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| One row is called | `textSingular` | string | `item` |  |
+| Several rows are called | `textPlural` | string | `items` |  |
+| Chart accessible name (when there is no heading) | `textChart` | string | `Matrix` |  |
+| Name for blank roll-up values | `textBlank` | string | `(blank)` |  |
+| Bubble without a label | `textUntitled` | string | `(untitled)` |  |
+| Legend: more categories than fit | `textOther` | string | `Other` |  |
+| Legend and tooltip: no colour value | `textNoColour` | string | `No value` |  |
+| Band range: lowest band ({to}) | `textRangeUnder` | string | `under {to}` |  |
+| Band range: middle bands ({from}, {to}) | `textRangeBetween` | string | `{from} to under {to}` |  |
+| Band range: highest band ({from}) | `textRangeOver` | string | `{from} and over` |  |
+| Unnamed quadrant: top left | `textTopLeft` | string | `Top left` |  |
+| Unnamed quadrant: top right | `textTopRight` | string | `Top right` |  |
+| Unnamed quadrant: bottom left | `textBottomLeft` | string | `Bottom left` |  |
+| Unnamed quadrant: bottom right | `textBottomRight` | string | `Bottom right` |  |
+| Divider kind: median | `textMedian` | string | `Median` |  |
+| Divider kind: average | `textMean` | string | `Average` |  |
+| Divider kind: halfway | `textMidpoint` | string | `Midpoint` |  |
+| Divider kind: fixed value | `textFixed` | string | `Divider` |  |
+| Divider value ({kind}, {value}) | `textDividerValue` | string | `{kind} {value}` |  |
+| Tooltip: one value line ({label}, {value}) | `textTipValue` | string | `{label}: {value}` |  |
+| Tooltip: colour line ({label}, {value}, {band}) | `textTipColour` | string | `{label}: {value}{band}` |  |
+| Tooltip: rows rolled up ({count}, {noun}) | `textTipCount` | string | `{count} {noun}` |  |
+| Tooltip: quadrant line ({name}) | `textTipQuadrant` | string | `{name}` |  |
+| Bubble accessible name ({label}, {x}, {y}, {size}, {colour}, {quadrant}) | `textPointLabel` | string | `{label}. {x}. {y}. {size}. {colour}. {quadrant}` |  |
+| Quadrant accessible name ({name}, {count}, {noun}) | `textQuadLabel` | string | `{name}: {count} {noun}. Select all` |  |
+| Selected bubble heading ({label}, {count}, {noun}) | `textSelected` | string | `{label}` |  |
+| Selected quadrant heading ({name}, {count}, {noun}) | `textSelectedQuad` | string | `{name}: {count} {noun}` |  |
+| Heading when another model is filtered ({label}, {count}, {noun}) | `textFiltered` | string | `Showing {label} in the table` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Download CSV button | `textExport` | string | `Download CSV` |  |
+| CSV: label column heading | `textCsvLabel` | string | `Label` |  |
+| CSV: quadrant column heading | `textCsvQuadrant` | string | `Quadrant` |  |
+| CSV: rows column heading | `textCsvCount` | string | `Rows` |  |
+| CSV: rating column heading | `textCsvRating` | string | `Rating` |  |
+| Rows left out of the chart ({count}, {noun}) | `textExcluded` | string | `{count} {noun} not shown (a value is blank, or not above zero on a log scale)` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Rows exist but none can be placed | `textNothing` | string | `No rows have both values to place.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Matrix: choose a model in the component's properties.` |  |
+| Setup message: no X field | `textNeedX` | string | `Matrix: choose the X field (or roll up and count rows).` |  |
+| Setup message: no Y field | `textNeedY` | string | `Matrix: choose the Y field (or roll up and count rows).` |  |
+
+
+## NX Kit - Mekko chart
+
+XML tag: `<nxkit__mekko/>`
+
+NX Kit: Mekko chart, attribute schema. A Marimekko (Mekko) chart computed in the browser from the loaded rows of any page model. One field gives the columns (for example site), a second field gives the segments stacked inside each column (for example category), and the value is a count, sum or average. A column's width is its share of the grand total. In the 100% Mekko each segment's height is its share of the column; in the bar Mekko a column's height is its total and the segments stack in absolute values. Columns and segments can be sorted by size, by label or in a fixed order, and limited to the top n with the rest grouped as Other. Click a segment (or a column label) to list its rows underneath or to filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to chart (one row per record)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to chart (one row per record) | `model` | model |  | Required |
+| Column field (each value is a column, for example site) | `columnField` | field |  |  |
+| Segment field (stacked inside each column, for example category) | `segmentField` | field |  |  |
+| Value | `aggregate` | choice: Count of rows, Sum of the value field, Average of the value field | `count` |  |
+| Value field (a number; blank and negative values are left out) | `valueField` | field |  |  |
+| Chart type | `variant` | choice: 100% Mekko (every column is full height, segments are shares of the column), Bar Mekko (column height is the column total, segments in values) | `share` |  |
+| Title field for the list of rows (optional) | `titleField` | field |  |  |
+| Detail field for the list of rows (optional, shown beside the title) | `detailField` | field |  |  |
+
+### Order and limits
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Column order | `columnSort` | choice: Largest total first, Smallest total first, By label (A to Z), Fixed order (the values below first) | `total` |  |
+| Column {n} (a value of the column field) (rows 1 to 12) | `colOrder{n}Value` | string |  |  |
+| Show at most this many columns (0 = all) | `maxColumns` | number | `0` |  |
+| Group the columns beyond that limit as Other (off = leave them out) | `otherColumns` | boolean | `true` |  |
+| Segment order (bottom of each column first; also the colour order) | `segmentSort` | choice: Largest total first, By label (A to Z), Fixed order (the values below first) | `total` |  |
+| Segment {n} (a value of the segment field) (rows 1 to 12) | `segOrder{n}Value` | string |  |  |
+| Show at most this many segments (0 = all) | `maxSegments` | number | `0` |  |
+| Group the segments beyond that limit as Other (off = leave them out) | `otherSegments` | boolean | `true` |  |
+
+### Colours
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Segment colours | `palette` | choice: Related (shades of one colour, strongest first), Mixed (the design system's colours in turn) | `related` |  |
+| Related colours: the colour to shade | `baseColour` | choice: Primary, Success (green), Warning (amber), Error (red), Orange, Neutral (grey) | `primary` |  |
+| Segment colour {n}: segment value (optional) (rows 1 to 8) | `colour{n}Value` | string |  |  |
+| Segment colour {n}: colour (rows 1 to 8) | `colour{n}Colour` | choice: Primary, Success (green), Warning (amber), Error (red), Orange, Neutral (grey) |  |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Subheading (optional) | `subtitle` | string |  |  |
+| Chart height (px, not counting labels) | `height` | number | `340` |  |
+| Compact (smaller type and labels) | `compact` | boolean | `false` |  |
+| Inside each segment (when it fits; the tooltip always has it) | `segmentLabels` | choice: Segment name and percentage, Percentage only, Value only, Segment name only, Nothing | `both` |  |
+| Show each column's total | `showTotals` | boolean | `true` |  |
+| Column totals sit | `totalsPosition` | choice: Above the column, Below the column, over its label | `above` |  |
+| Show an axis on the left (percent on a 100% Mekko, values on a bar Mekko) | `showAxis` | boolean | `false` |  |
+| Show the legend | `showLegend` | boolean | `true` |  |
+| Value: decimal places | `decimals` | number | `0` |  |
+| Value: before the number (for example $) | `valuePrefix` | string |  |  |
+| Value: after the number (for example k) | `valueSuffix` | string |  |  |
+| Percentages: decimal places | `percentDecimals` | number | `0` |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `mekko` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| List the selected segment's rows underneath | `listRows` | boolean | `true` |  |
+| Most rows to list underneath | `listMax` | number | `25` |  |
+| Filter this model when a segment or column is selected (optional) | `targetModel` | model |  |  |
+| Filtered model: its field for the columns (blank = same name) | `targetColumnField` | string |  |  |
+| Filtered model: its field for the segments (blank = same name) | `targetSegmentField` | string |  |  |
+| Publish this event when a segment or column is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Name of the columns (CSV heading) | `textColumnName` | string | `Column` |  |
+| Name of the segments (legend caption and CSV heading) | `textSegmentName` | string | `Segment` |  |
+| Name of the value (CSV heading) | `textMeasure` | string | `Value` |  |
+| CSV heading: share of the column | `textShareOfColumn` | string | `Share of column (%)` |  |
+| CSV heading: share of the total | `textShareOfTotal` | string | `Share of total (%)` |  |
+| One row is called | `textSingular` | string | `record` |  |
+| Several rows are called | `textPlural` | string | `records` |  |
+| Chart accessible name (when there is no heading) | `textChart` | string | `Mekko chart` |  |
+| Columns or segments grouped together | `textOther` | string | `Other` |  |
+| Column or segment with no value | `textBlank` | string | `(blank)` |  |
+| Percent ({n}) | `textPercent` | string | `{n}%` |  |
+| Column total ({total}, {share} = share of the grand total) | `textColumnTotal` | string | `{total}` |  |
+| Tooltip for a segment ({column}, {segment}, {value}, {colShare}, {totalShare}, {n}, {noun}) | `textTip` | string | `{column}, {segment}: {value}, {colShare} of {column}, {totalShare} of total` |  |
+| Tooltip for a column ({column}, {value}, {totalShare}, {n}, {noun}) | `textTipColumn` | string | `{column}: {value}, {totalShare} of total, {n} {noun}` |  |
+| Segment accessible name (same placeholders as the segment tooltip) | `textSegmentLabel` | string | `{column}, {segment}: {value}, {colShare} of {column}, {totalShare} of total` |  |
+| Column label accessible name (same placeholders as the column tooltip) | `textColumnLabel` | string | `{column}: {value}, {totalShare} of total. Select the whole column` |  |
+| Selected heading ({label}, {value}, {n}, {noun}) | `textSelected` | string | `{label}: {value}, {n} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {n} {noun} in the table: {label}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing in the selection | `textNone` | string | `Nothing here.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| An Other or blank selection cannot filter another model | `textOtherNoFilter` | string | `This groups several values (or blank ones), so the table isn't filtered.` |  |
+| Rows left out ({n}, {noun}) | `textSkipped` | string | `{n} {noun} left out (value is blank, not a number or negative)` |  |
+| Rows beyond the column or segment limit left out ({n}, {noun}) | `textHidden` | string | `{n} {noun} beyond the limits not shown` |  |
+| Download button | `textExport` | string | `Download CSV` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Rows exist but all values are zero | `textNothing` | string | `Nothing to chart: every value is zero.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Mekko chart: choose a model in the component's properties.` |  |
+| Setup message: column or segment field missing | `textNeedFields` | string | `Mekko chart: choose the column field and the segment field.` |  |
+| Setup message: value field missing | `textNeedValue` | string | `Mekko chart: choose the value field, or set Value to Count of rows.` |  |
+
+
+## NX Kit - Funnel
+
+XML tag: `<nxkit__funnel/>`
+
+NX Kit: funnel, attribute schema. A funnel computed in the browser from the loaded rows of any page model. The stages are values of one status (or stage) field in a fixed order, entered one per row. Each stage shows a count of rows, or the sum or average of a value field, either at the records currently at that stage, or reached the records at that stage or any later one (the conversion funnel). Statuses that leave the funnel (for example Rejected) can be listed as lost and are shown as a side note; each can count as having reached a stage first. Shapes: a classic tapered funnel, horizontal bars centred, or a strip of stages. Between stages it shows the conversion from the previous stage and the drop-off, and can highlight the biggest drop-off. Click a stage to list its rows underneath or to filter another model on the page. Every word shown is a property.
+
+**Required to start:** Model to count (one row per record)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to count (one row per record) | `model` | model |  | Required |
+| Stage field (a status or stage) | `stageField` | field |  |  |
+| Each stage counts | `mode` | choice: Records that reached it (at this stage or any later one), Records at this stage now | `reached` |  |
+| Value | `aggregate` | choice: Count of rows, Sum of the value field, Average of the value field | `count` |  |
+| Value field (a number; rows without one are left out) | `valueField` | field |  |  |
+| Title field for the list of rows (optional) | `titleField` | field |  |  |
+| Detail field for the list of rows (optional, shown beside the title) | `detailField` | field |  |  |
+
+### Stages
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Stage {n}: value of the stage field (rows 1 to 10) | `stage{n}Value` | string |  |  |
+| Stage {n}: label (blank = the value) (rows 1 to 10) | `stage{n}Label` | string |  |  |
+| Stage {n}: colour (when colours are per stage) (rows 1 to 10) | `stage{n}Colour` | choice: Automatic, Primary, Success (green), Warning (amber), Error (red), Orange, Neutral (grey) |  |  |
+
+### Lost statuses
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Lost status {n}: value of the stage field (for example Rejected) (rows 1 to 4) | `lost{n}Value` | string |  |  |
+| Lost status {n}: label (blank = the value) (rows 1 to 4) | `lost{n}Label` | string |  |  |
+| Lost status {n}: records with it got as far as (rows 1 to 4) | `lost{n}Reached` | choice: No stage (left out of the stage counts), Stage 1 (counts as reaching stages 1 to 1), Stage 2 (counts as reaching stages 1 to 2), Stage 3 (counts as reaching stages 1 to 3), Stage 4 (counts as reaching stages 1 to 4), Stage 5 (counts as reaching stages 1 to 5), Stage 6 (counts as reaching stages 1 to 6), Stage 7 (counts as reaching stages 1 to 7) | `0` |  |
+| Show the lost statuses as a note beside the funnel | `showLost` | boolean | `true` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Shape | `shape` | choice: Funnel (tapered), Horizontal bars, centred, Stage strip (boxes in a row) | `funnel` |  |
+| Colours | `colourMode` | choice: One colour, strongest at the first stage, Per stage (set on each stage) | `gradient` |  |
+| The colour (one colour, and stages without their own) | `baseColour` | choice: Primary, Success (green), Warning (amber), Error (red), Orange, Neutral (grey) | `primary` |  |
+| Heading (optional) | `title` | string |  |  |
+| Subheading (optional) | `subtitle` | string |  |  |
+| Say what the numbers count (at each stage, or reached it) | `showModeNote` | boolean | `true` |  |
+| Compact (smaller stages and type) | `compact` | boolean | `false` |  |
+| Show each stage's value | `showValue` | boolean | `true` |  |
+| Show each stage as a percent of the first stage | `showPercent` | boolean | `true` |  |
+| Show the conversion and drop-off between stages | `showConversion` | boolean | `true` |  |
+| Highlight the biggest drop-off | `highlightDrop` | boolean | `true` |  |
+| Value: decimal places | `decimals` | number | `0` |  |
+| Value: before the number (for example $) | `valuePrefix` | string |  |  |
+| Value: after the number (for example k) | `valueSuffix` | string |  |  |
+| Percentages: decimal places | `percentDecimals` | number | `0` |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `funnel` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| List the selected stage's rows underneath | `listRows` | boolean | `true` |  |
+| Most rows to list underneath | `listMax` | number | `25` |  |
+| Filter this model when a stage is selected (optional; it shows the rows that stage counts) | `targetModel` | model |  |  |
+| Filtered model: its stage field name (blank = same name) | `targetStageField` | string |  |  |
+| Publish this event when a stage is selected or cleared (optional) | `clickEvent` | string |  |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Funnel accessible name (when there is no heading) | `textChart` | string | `Funnel` |  |
+| What the numbers count: at each stage | `textModeAt` | string | `Records at each stage now` |  |
+| What the numbers count: reached each stage | `textModeReached` | string | `Records that reached each stage (at it or further on)` |  |
+| One row is called | `textSingular` | string | `record` |  |
+| Several rows are called | `textPlural` | string | `records` |  |
+| Percent ({n}) | `textPercent` | string | `{n}%` |  |
+| Percent of the first stage under the value ({pct}) | `textOfFirst` | string | `{pct} of first` |  |
+| Between stages: conversion ({pct}) | `textConversion` | string | `{pct} moved on` |  |
+| Between stages: more than the stage before, when counting records at each stage ({pct}) | `textRatio` | string | `{pct} of the stage before` |  |
+| Between stages: drop-off ({pct}) | `textDropOff` | string | `{pct} drop-off` |  |
+| Between stages: the biggest drop-off ({pct}) | `textBiggestDrop` | string | `Biggest drop-off: {pct}` |  |
+| Lost statuses: caption | `textLostCaption` | string | `Left the funnel` |  |
+| Lost status ({label}, {value}, {pct} = percent of the first stage) | `textLost` | string | `{label}: {value} ({pct} of first)` |  |
+| Tooltip and accessible name ({stage}, {value}, {pct} of the first stage, {first} = first stage's label, {n}, {noun}) | `textTip` | string | `{stage}: {value}, {pct} of {first}` |  |
+| Tooltip and accessible name, second part ({conv}, {drop}, {previous} = previous stage's label) | `textTipConversion` | string | `{conv} of {previous} moved on, {drop} dropped off` |  |
+| CSV heading: stage | `textStageName` | string | `Stage` |  |
+| CSV heading: value | `textMeasure` | string | `Value` |  |
+| CSV heading: percent of the first stage | `textCsvPercent` | string | `Percent of first stage` |  |
+| CSV heading: conversion from the previous stage | `textCsvConversion` | string | `Conversion from previous stage (%)` |  |
+| Selected heading ({stage}, {value}, {n}, {noun}) | `textSelected` | string | `{stage}: {value}, {n} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {n} {noun} in the table: {stage}` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| Nothing at the selected stage | `textNone` | string | `Nothing at this stage.` |  |
+| More rows than the list shows ({n}) | `textMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| Rows in statuses that are not stages or lost ({n}, {noun}) | `textUnmatched` | string | `{n} {noun} in other statuses not shown` |  |
+| Rows left out for a missing value ({n}, {noun}) | `textSkipped` | string | `{n} {noun} left out (value is blank or not a number)` |  |
+| Download button | `textExport` | string | `Download CSV` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to show yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Funnel: choose a model in the component's properties.` |  |
+| Setup message: no stage field | `textNeedField` | string | `Funnel: choose the stage field.` |  |
+| Setup message: no stages | `textNeedStages` | string | `Funnel: enter the stages in order (Stage 1, Stage 2 and so on).` |  |
+| Setup message: value field missing | `textNeedValue` | string | `Funnel: choose the value field, or set Value to Count of rows.` |  |
+
+
+## NX Kit - Benchmark bars
+
+XML tag: `<nxkit__benchmark/>`
+
+NX Kit: benchmark bars, attribute schema. Ranked horizontal bars that compare one thing with its peers on one measure (the consulting "you against your peers" chart): one bar per row, or rows rolled up by a group field (count, sum, average, lowest or highest). The bars you care about are highlighted (by a fixed name, by a true/false field on the row, or by a field on another model's first row, for example the signed-in person's site), with reference lines for the peer average, the median and a target, and an optional "gap to average" note on the highlighted bar. Click a bar to list its rows and/or filter another model on the page. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model to show
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model to show | `model` | model |  | Required |
+| Bars are | `mode` | choice: Groups (rows rolled up by a group field), Rows (one bar per row) | `group` |  |
+| Group by (one bar per value, for example site) | `groupField` | field |  |  |
+| Combine each group's rows by | `aggregate` | choice: Count of rows, Sum, Average, Lowest, Highest | `count` |  |
+| Bar label field | `labelField` | field |  |  |
+| Value field (number) | `valueField` | field |  |  |
+| Name of the measure (tooltip, CSV and screen readers) | `valueLabel` | string | `Value` |  |
+| Sort bars | `sortOrder` | choice: Highest first, Lowest first, By name, A to Z, As the model orders them | `desc` |  |
+| Most bars to show (0 = all) | `topN` | number | `20` |  |
+| Always show the highlighted bars, even outside that number | `includeHighlighted` | boolean | `true` |  |
+
+### Highlight
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Highlight | `highlightMode` | choice: Nothing, Bars with these names, Bars whose rows have a true/false field set, The bar named by a field on another model's first row | `value` |  |
+| Highlight name {n} (rows 1 to 4) | `hl{n}Value` | string | `` |  |
+| True/false field (a group is highlighted when any of its rows has it set) | `highlightField` | field |  |  |
+| Model whose first row names the bar (for example the current user's record) | `highlightModel` | model |  |  |
+| Field on that model holding the bar's name | `highlightModelField` | field |  |  |
+| Show the gap to the average next to highlighted bars | `showGap` | boolean | `true` |  |
+
+### Reference lines
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Average line | `averageLine` | choice: None, Peer average (the bars that aren't highlighted), Average of all bars | `peers` |  |
+| Median line (of all bars) | `medianLine` | boolean | `false` |  |
+| Target line | `targetMode` | choice: None, A fixed number, A field on a model's first row | `none` |  |
+| Target | `targetValue` | number |  |  |
+| Model holding the target (its first row is used) | `targetModel` | model |  |  |
+| Field on that model with the target | `targetField` | field |  |  |
+| Label the lines above the bars | `lineLabels` | boolean | `true` |  |
+
+### Colour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Colour bars by | `colourMode` | choice: Highlight (highlighted in the primary colour, the rest neutral), Bands (thresholds on the value) | `highlight` |  |
+| Band {n}: name (bands run from the lowest value up) (rows 1 to 5) | `band{n}Label` | string | `Low` |  |
+| Band {n}: starts at this value (not needed for band 1) (rows 1 to 5) | `band{n}From` | number |  |  |
+| Band {n}: colour (rows 1 to 5) | `band{n}Colour` | choice: Error (red), Orange, Warning (amber), Success (green), Primary, Neutral (grey) | `success` |  |
+
+### Behaviour
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Clicking a bar | `clickAction` | choice: Does nothing, Lists its rows underneath, Filters another model, Lists its rows and filters another model | `list` |  |
+| Title field for the list of rows | `titleField` | field |  |  |
+| Most rows to list | `listMax` | number | `25` |  |
+| Model to filter | `filterModel` | model |  |  |
+| Field on the filtered model to match the bar's name (blank = the group or label field's name) | `filterField` | string |  |  |
+| Publish this event when a bar is selected or cleared (optional) | `clickEvent` | string |  |  |
+| Show a Download CSV button | `showExport` | boolean | `false` |  |
+| Download file name (without .csv) | `exportName` | string | `benchmark` |  |
+
+### Display
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Heading (optional) | `title` | string |  |  |
+| Subheading (optional) | `subtitle` | string |  |  |
+| Width of the name column | `labelWidth` | choice: A quarter, A third, Two fifths, Half | `33` |  |
+| Compact (thinner bars, smaller type) | `compact` | boolean | `false` |  |
+| Show each bar's rank before its name | `showRank` | boolean | `false` |  |
+| Show the value at the end of each bar | `showValues` | boolean | `true` |  |
+| Show the legend (lines and bands) | `showLegend` | boolean | `true` |  |
+| Values: decimal places | `decimals` | number | `0` |  |
+| Values: before the number (for example $) | `prefix` | string |  |  |
+| Values: after the number (for example %) | `suffix` | string |  |  |
+| Values: short form (12.5K, 3.2M) | `compactNumbers` | boolean | `false` |  |
+| Gap to average: decimal places | `gapDecimals` | number | `0` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Peer average line ({value}) | `textAveragePeers` | string | `Peer average {value}` |  |
+| Average line ({value}) | `textAverageAll` | string | `Average {value}` |  |
+| Median line ({value}) | `textMedian` | string | `Median {value}` |  |
+| Target line ({value}) | `textTarget` | string | `Target {value}` |  |
+| Gap to average next to a highlighted bar ({gap}, {difference}) | `textGap` | string | `{gap} vs average` |  |
+| Bar accessible name ({label}, {measure}, {value}, {rank}, {total}, {gap}, {band}, {highlighted}) | `textBarLabel` | string | `{label}, {measure} {value}, rank {rank} of {total}{gap}{band}{highlighted}` |  |
+| Accessible name: added for a highlighted bar | `textHighlighted` | string | `, highlighted` |  |
+| Tooltip: value line ({measure}, {value}) | `textTipValue` | string | `{measure}: {value}` |  |
+| Tooltip: rank line ({rank}, {total}) | `textTipRank` | string | `Rank {rank} of {total}` |  |
+| Tooltip: gap line ({gap}, {difference}, {average}) | `textTipGap` | string | `{gap} ({difference}) vs average {average}` |  |
+| Tooltip: rows in a group ({count}, {noun}) | `textTipCount` | string | `{count} {noun}` |  |
+| One row is called | `textSingular` | string | `item` |  |
+| Several rows are called | `textPlural` | string | `items` |  |
+| Chart accessible name (when there is no heading) | `textChart` | string | `Benchmark` |  |
+| Name for blank values | `textBlank` | string | `(blank)` |  |
+| Gap before highlighted bars outside the top ({n} bars not shown) | `textMore` | string | `{n} more` |  |
+| Selected bar heading ({label}, {value}, {count}, {noun}) | `textSelected` | string | `{label}: {count} {noun}` |  |
+| Heading when another model is filtered (same placeholders) | `textFiltered` | string | `Showing {label} in the table` |  |
+| Clear link | `textClear` | string | `Clear` |  |
+| More rows than the list shows ({n}) | `textListMore` | string | `and {n} more` |  |
+| Row without a title | `textUntitled` | string | `(untitled)` |  |
+| Download CSV button | `textExport` | string | `Download CSV` |  |
+| CSV: rank column | `textCsvRank` | string | `Rank` |  |
+| CSV: name column | `textCsvName` | string | `Name` |  |
+| CSV: highlighted column | `textCsvHighlighted` | string | `Highlighted` |  |
+| CSV: band column | `textCsvBand` | string | `Band` |  |
+| CSV: gap to average column | `textCsvGap` | string | `Gap to average (%)` |  |
+| CSV: yes | `textYes` | string | `Yes` |  |
+| CSV: no | `textNo` | string | `No` |  |
+| Rows left out ({count}, {noun}) | `textExcluded` | string | `{count} {noun} left out (no number in the value field)` |  |
+| No rows in the model | `textEmpty` | string | `Nothing to compare yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Filter failed | `textError` | string | `Couldn't filter the table.` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Benchmark bars: choose a model in the component's properties.` |  |
+| Setup message: no group field | `textNeedGroup` | string | `Benchmark bars: choose the field to group by.` |  |
+| Setup message: no label field | `textNeedLabel` | string | `Benchmark bars: choose the bar label field.` |  |
+| Setup message: no value field | `textNeedValue` | string | `Benchmark bars: choose the value field, or combine groups by Count.` |  |
+
+
+## NX Kit - Insight card
+
+XML tag: `<nxkit__insight/>`
+
+NX Kit: insight card, attribute schema. Brings the consulting "action title" to a live dashboard: a sentence written as a template ({names} where figures go), filled from figures computed in the browser from page models. Up to four figures, each a count, sum, average, lowest, highest or percent of rows matching a condition; the difference or percent difference between two figures; or the top (or bottom) group by a group field with its value and its gap to the average group. Optional big figure, Green / Amber / Red status chip, trend against the previous period and source line. Layouts: card, banner, or an inline sentence. Every word shown is a property. Placeholders are listed on each text property.
+
+**Required to start:** Model (figures use it unless they name their own)
+
+### Data
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Model (figures use it unless they name their own) | `model` | model |  | Required |
+| Treat this date as today (YYYY-MM-DD, blank = today; for date conditions, the trend and the as-of date) | `asOfDate` | date |  |  |
+
+### Figures
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Figure {n}: name used in the sentence, letters and digits only (for example total, then write {total}) (rows 1 to 4) | `fig{n}Name` | string | `value` |  |
+| Figure {n}: what it is (rows 1 to 4) | `fig{n}Kind` | choice: A number from rows (count, sum, average, lowest, highest, percent), Top group (the group with the highest number, and that number), Bottom group (the group with the lowest number, and that number), Difference between two figures (A minus B), Percent difference between two figures ((A minus B) / B) | `aggregate` |  |
+| Figure {n}: model (blank = the card's model) (rows 1 to 4) | `fig{n}Model` | model |  |  |
+| Figure {n}: number (rows 1 to 4) | `fig{n}Aggregate` | choice: Count of rows, Sum, Average, Lowest, Highest, Percent of rows matching a condition | `count` |  |
+| Figure {n}: number field (rows 1 to 4) | `fig{n}ValueField` | field |  |  |
+| Figure {n}: group by (for example site) (rows 1 to 4) | `fig{n}GroupField` | field |  |  |
+| Figure {n}: compare the group with (rows 1 to 4) | `fig{n}Compare` | choice: The average of all groups, The average of the other groups | `all` |  |
+| Figure {n}: only count rows where this field (optional) (rows 1 to 4) | `fig{n}FilterField` | field |  |  |
+| Figure {n}: condition (rows 1 to 4) | `fig{n}FilterOp` | choice: (no condition), is, is not, is more than, is at least, is less than, is at most, contains |  |  |
+| Figure {n}: condition value (rows 1 to 4) | `fig{n}FilterValue` | string |  |  |
+| Figure {n}: percent: rows where this field (rows 1 to 4) | `fig{n}MatchField` | field |  |  |
+| Figure {n}: percent: condition (rows 1 to 4) | `fig{n}MatchOp` | choice: is, is not, is more than, is at least, is less than, is at most, contains, is blank | `eq` |  |
+| Figure {n}: percent: condition value (rows 1 to 4) | `fig{n}MatchValue` | string |  |  |
+| Figure {n}: figure A (rows 1 to 4) | `fig{n}A` | choice: (choose), Figure 1, Figure 2, Figure 3, Figure 4 |  |  |
+| Figure {n}: figure B (rows 1 to 4) | `fig{n}B` | choice: (choose), Figure 1, Figure 2, Figure 3, Figure 4 |  |  |
+| Figure {n}: decimal places (rows 1 to 4) | `fig{n}Decimals` | number | `0` |  |
+| Figure {n}: before the number (for example $) (rows 1 to 4) | `fig{n}Prefix` | string |  |  |
+| Figure {n}: after the number (rows 1 to 4) | `fig{n}Suffix` | string |  |  |
+| Figure {n}: short form (12.5K, 3.2M) (rows 1 to 4) | `fig{n}Compact` | boolean | `false` |  |
+| Percentages: decimal places | `percentDecimals` | number | `0` |  |
+
+### Sentence
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Sentence ({name} for a figure; top and bottom groups also have {name.value}, {name.average}, {name.vsAverage}, {name.direction}, {name.share}, {name.groups}; differences have {name.signed} and {name.direction}; any figure has {name.count}) | `template` | template | `There are {value} records.` |  |
+| Layout | `layout` | choice: Card, Banner (a full width bar), Inline sentence (no box) | `card` |  |
+| The sentence is a | `headingLevel` | choice: Heading level 2, Heading level 3, Heading level 4, Heading level 5, Heading level 6, Paragraph (not a heading) | `3` |  |
+| Small label above the sentence (optional) | `kicker` | string |  |  |
+| Figures in bold | `boldFigures` | boolean | `true` |  |
+| Figures in the primary colour | `colourFigures` | boolean | `false` |  |
+
+### Big figure
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Show this figure large | `bigFigure` | choice: None, Figure 1, Figure 2, Figure 3, Figure 4 |  |  |
+| Label under the big figure (the sentence's {names} work here too) | `bigLabel` | string |  |  |
+
+### Status chip
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Status chip from this figure | `ragFigure` | choice: None, Figure 1, Figure 2, Figure 3, Figure 4 |  |  |
+| Good is | `ragDirection` | choice: Lower (green at or below the green limit), Higher (green at or above the green limit) | `lower` |  |
+| Green limit (percent figures in percent, 10 = 10%) | `ragGreen` | number | `0` |  |
+| Amber limit (beyond it the chip is red) | `ragAmber` | number | `5` |  |
+
+### Trend
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Trend line for this figure (a number from rows) | `trendFigure` | choice: None, Figure 1, Figure 2, Figure 3, Figure 4 |  |  |
+| Date field that places rows in a period | `trendDateField` | field |  |  |
+| Compare | `trendPeriod` | choice: Last 7 days with the 7 before, Last 30 days with the 30 before, Last 90 days with the 90 before, Last 365 days with the 365 before, This month to date with the same days last month, This quarter to date with the same days last quarter, This year to date with the same days last year | `month` |  |
+| Show the change as | `trendShow` | choice: Percent, Number | `percent` |  |
+| A rise is | `trendGood` | choice: Good (green arrow), Bad (red arrow), Neither (grey arrow) | `good` |  |
+
+### Source
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| Source (optional) | `source` | string |  |  |
+| Show the as-of date | `showAsOf` | boolean | `false` |  |
+
+### Text
+
+| Property | Attribute | Type | Default | Notes |
+| --- | --- | --- | --- | --- |
+| {name.direction}: higher | `textAbove` | string | `above` |  |
+| {name.direction}: lower | `textBelow` | string | `below` |  |
+| {name.direction}: the same | `textSame` | string | `in line with` |  |
+| Status chip: green | `textRagGreen` | string | `On track` |  |
+| Status chip: amber | `textRagAmber` | string | `Watch` |  |
+| Status chip: red | `textRagRed` | string | `Off track` |  |
+| Status chip text ({status}, {value}; the sentence's {names} work too) | `textRagChip` | string | `{status}` |  |
+| Status chip accessible name ({status}, {value}) | `textRagAria` | string | `Status: {status}, {value}` |  |
+| Trend: up ({change}, {current}, {previous}, {period}) | `textTrendUp` | string | `Up {change} on the previous {period}` |  |
+| Trend: down (same placeholders) | `textTrendDown` | string | `Down {change} on the previous {period}` |  |
+| Trend: no change (same placeholders) | `textTrendSame` | string | `No change on the previous {period}` |  |
+| Trend period: days ({n}) | `textPeriodDays` | string | `{n} days` |  |
+| Trend period: month | `textPeriodMonth` | string | `month` |  |
+| Trend period: quarter | `textPeriodQuarter` | string | `quarter` |  |
+| Trend period: year | `textPeriodYear` | string | `year` |  |
+| Source line ({source}) | `textSource` | string | `Source: {source}` |  |
+| As-of date ({date}) | `textAsOf` | string | `As of {date}` |  |
+| Top or bottom group: name for blank group values | `textBlank` | string | `(blank)` |  |
+| Shown instead of the sentence when a figure has no value | `textNoData` | string | `Not enough data yet.` |  |
+| Loading | `textLoading` | string | `Loading…` |  |
+| Setup message: no model chosen | `textNoModel` | string | `Insight card: choose a model in the component's properties.` |  |
+| Setup message: a figure is incomplete ({n}, {what}) | `textSetup` | string | `Insight card: figure {n} needs {what}.` |  |
+| Setup message part: a field | `textNeedField` | string | `a number field` |  |
+| Setup message part: a group field | `textNeedGroup` | string | `a group field` |  |
+| Setup message part: figures A and B | `textNeedPair` | string | `figures A and B` |  |
+| Setup message part: the percent condition | `textNeedMatch` | string | `the percent condition field` |  |
 

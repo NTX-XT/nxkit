@@ -271,7 +271,9 @@ function stepBody(s, h, step, keyp) {
         }
 
         // Header: title, owner, objective, background, triggers and targets, toolbar.
-        const link = proc.url || (prop(s, "processesUrl") && proc.id ? txt(s, "processesUrl", { id: proc.id }) : "");
+        // proc.url can come from process JSON stored in a table, so only http(s) links are used.
+        const rawLink = proc.url || (prop(s, "processesUrl") && proc.id ? txt(s, "processesUrl", { id: encodeURIComponent(proc.id) }) : "");
+        let link = ""; try { const p = new URL(String(rawLink || "").trim(), location.href); if (rawLink && /^https?:$/.test(p.protocol)) link = p.href; } catch (e) { link = ""; }
         const toolbar = h("div", { key: "tb", class: "nx-pm-toolbar" }, [
           bool(s, "allowViewSwitch") ? h("button", { key: "v1", class: st.view === "swimlanes" ? "nx-pm-btn" : "nx-pm-btn2", onclick: () => { st.view = "swimlanes"; redraw(c); } }, [txt(s, "textSwimlanes")]) : null,
           bool(s, "allowViewSwitch") ? h("button", { key: "v2", class: st.view === "steps" ? "nx-pm-btn" : "nx-pm-btn2", onclick: () => { st.view = "steps"; redraw(c); } }, [txt(s, "textSteps")]) : null,

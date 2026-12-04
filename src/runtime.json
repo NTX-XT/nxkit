@@ -105,6 +105,46 @@
     {
       "id": "gallery",
       "label": "NX Kit - File gallery"
+    },
+    {
+      "id": "heatmap",
+      "label": "NX Kit - Risk heat map"
+    },
+    {
+      "id": "heattable",
+      "label": "NX Kit - Heat table"
+    },
+    {
+      "id": "treemap",
+      "label": "NX Kit - Treemap"
+    },
+    {
+      "id": "waterfall",
+      "label": "NX Kit - Waterfall chart"
+    },
+    {
+      "id": "scorecard",
+      "label": "NX Kit - Scoring table"
+    },
+    {
+      "id": "quadrant",
+      "label": "NX Kit - 2x2 matrix"
+    },
+    {
+      "id": "mekko",
+      "label": "NX Kit - Mekko chart"
+    },
+    {
+      "id": "funnel",
+      "label": "NX Kit - Funnel"
+    },
+    {
+      "id": "benchmark",
+      "label": "NX Kit - Benchmark bars"
+    },
+    {
+      "id": "insight",
+      "label": "NX Kit - Insight card"
     }
   ],
   "js": [
@@ -195,6 +235,36 @@
     },
     {
       "path": "gallery.schema.js"
+    },
+    {
+      "path": "heatmap.schema.js"
+    },
+    {
+      "path": "heattable.schema.js"
+    },
+    {
+      "path": "treemap.schema.js"
+    },
+    {
+      "path": "waterfall.schema.js"
+    },
+    {
+      "path": "scorecard.schema.js"
+    },
+    {
+      "path": "quadrant.schema.js"
+    },
+    {
+      "path": "mekko.schema.js"
+    },
+    {
+      "path": "funnel.schema.js"
+    },
+    {
+      "path": "benchmark.schema.js"
+    },
+    {
+      "path": "insight.schema.js"
     }
   ],
   "styles": [
@@ -275,6 +345,36 @@
     },
     {
       "path": "gallery.styles.js"
+    },
+    {
+      "path": "heatmap.styles.js"
+    },
+    {
+      "path": "heattable.styles.js"
+    },
+    {
+      "path": "treemap.styles.js"
+    },
+    {
+      "path": "waterfall.styles.js"
+    },
+    {
+      "path": "scorecard.styles.js"
+    },
+    {
+      "path": "quadrant.styles.js"
+    },
+    {
+      "path": "mekko.styles.js"
+    },
+    {
+      "path": "funnel.styles.js"
+    },
+    {
+      "path": "benchmark.styles.js"
+    },
+    {
+      "path": "insight.styles.js"
     }
   ],
   "css": []

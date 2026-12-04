@@ -160,7 +160,7 @@ function decode(v) {
           const url = st.img[sigFile.id];
           if (url === undefined) {
             st.img[sigFile.id] = null;
-            nx.fileGet(f, row, fileF, sigFile.id).then(b => { st.img[sigFile.id] = URL.createObjectURL(b); nx.redraw(c); }, e => { st.img[sigFile.id] = ""; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); });
+            nx.fileGet(f, row, fileF, sigFile.id).then(b => { st.img[sigFile.id] = URL.createObjectURL(new Blob([b], { type: "image/png" })); /* never the stored type */ nx.redraw(c); }, e => { st.img[sigFile.id] = ""; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); });
           }
           kids.push(h("div", { key: "view", class: "nx-sg-view" }, [
             url ? h("img", { key: "img", class: "nx-sg-img", src: url, alt: sigAria }, []) : h("div", { key: "ld", class: "nx-sg-note" }, [url === "" ? "" : P.txt(s, "textLoading")])
@@ -231,10 +231,12 @@ function decode(v) {
       const ready = has && nameOk && (!P.bool(s, "requireAgree") || st.agree) && !st.busy;
 
       const sign = async () => {
-        if (!ready) return;
+        // st.busy, not the render-time "ready": a double click would otherwise sign (and upload) twice.
+        if (!ready || st.busy) return;
+        st.busy = true;
         const el = st.el, r = el ? el.getBoundingClientRect() : { width: 600, height };
         const value = sigF ? encode(st.strokes, r.width, r.height, Math.max(200, Math.min(5000, P.num(s, "maxChars") || 4800))) : null;
-        if (sigF && !value && !fileF) { st.ok = false; st.msg = P.txt(s, "textTooLong"); nx.redraw(c); return; }
+        if (sigF && !value && !fileF) { st.busy = false; st.ok = false; st.msg = P.txt(s, "textTooLong"); nx.redraw(c); return; }
         const fail = e => { st.busy = false; st.ok = false; st.msg = P.txt(s, "textError", { error: nx.toError(e).message || "error" }); nx.redraw(c); };
         const prevFile = {};
         if (fileF) {

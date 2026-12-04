@@ -1,0 +1,108 @@
+# NX Kit release. Run it from Actions > Release > Run workflow (main branch).
+#
+#   mode = release  Tag a version at the head of main and publish a GitHub release with the
+#                   files in dist/ (nxkit.zip, the showcase package, nxkit-all-files.zip) and
+#                   docs/nxkit-install-guide.pdf. The notes are that version's CHANGELOG section.
+#                   Refuses to overwrite an existing tag unless "replace" is ticked.
+#   mode = cleanup  One-off: moves the tags listed in .github/release-cleanup.json to the
+#                   commits given there and deletes the release files that match removeAssets.
+#
+# It runs with the repository's own token, so nothing outside GitHub needs credentials.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "What to do"
+        type: choice
+        options: [release, cleanup]
+        default: release
+      version:
+        description: "Version for a release, for example 0.9.0 (no v)"
+        type: string
+        required: false
+      replace:
+        description: "Replace the tag and release if this version already exists"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: ${{ inputs.mode == 'release' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the version and files
+        id: check
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must look like 0.9.0"; exit 1; }
+          grep -q "^## $VERSION" CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $VERSION' section"; exit 1; }
+          ls dist/nxkit.zip dist/nxkit-all-files.zip docs/nxkit-install-guide.pdf
+          SHOWCASE=$(ls dist/nxkit-showcase-v*.zip | sort -V | tail -1)
+          echo "showcase=$SHOWCASE" >> "$GITHUB_OUTPUT"
+          # The CHANGELOG section for this version becomes the release notes.
+          awk -v v="## $VERSION" 'index($0,v)==1{on=1;next} /^## /{if(on)exit} on' CHANGELOG.md > notes.md
+          echo "Notes: $(wc -l < notes.md) lines; showcase file: $SHOWCASE"
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          REPLACE: ${{ inputs.replace }}
+          SHOWCASE: ${{ steps.check.outputs.showcase }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1 || git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            if [ "$REPLACE" != "true" ]; then echo "::error::$TAG already exists. Tick 'replace' to overwrite it."; exit 1; fi
+            gh release delete "$TAG" --yes --cleanup-tag || true
+            git push origin ":refs/tags/$TAG" || true
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "NX Kit $VERSION"
+          git push origin "$TAG"
+          gh release create "$TAG" --title "NX Kit $VERSION" --notes-file notes.md \
+            dist/nxkit.zip "$SHOWCASE" dist/nxkit-all-files.zip docs/nxkit-install-guide.pdf
+          echo "Published $TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  cleanup:
+    if: ${{ inputs.mode == 'cleanup' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Move tags and remove old release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          CFG=.github/release-cleanup.json
+          # Move each tag to its rewritten commit (the commit must exist on a branch).
+          for tag in $(jq -r '.tags | keys[]' "$CFG"); do
+            sha=$(jq -r --arg t "$tag" '.tags[$t]' "$CFG")
+            git cat-file -e "$sha^{commit}" || { echo "::error::$sha for $tag is not in the repo"; exit 1; }
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/$tag" -f sha="$sha" -F force=true >/dev/null
+            echo "Moved $tag to $sha" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # Delete release files whose names match removeAssets.
+          for tag in $(jq -r '.tags | keys[]' "$CFG"); do
+            gh release view "$tag" >/dev/null 2>&1 || continue
+            for name in $(gh release view "$tag" --json assets --jq '.assets[].name'); do
+              for pat in $(jq -r '.removeAssets[]' "$CFG"); do
+                if [[ "$name" == $pat ]]; then
+                  gh release delete-asset "$tag" "$name" --yes
+                  echo "Removed $name from $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+                fi
+              done
+            done
+          done

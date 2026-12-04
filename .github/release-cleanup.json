@@ -1,0 +1,12 @@
+{
+  "_comment": "Used once by the 'Release' workflow in cleanup mode, after the history rewrite of 3 Dec 2026. Moves each tag to its rewritten commit and removes release files that carried the author's name and email.",
+  "tags": {
+    "v0.3.0": "791e94e4ba1b922bf3076cd7095830357c260f1d",
+    "v0.5.0": "1eedb71c940a9cba45d38f8e07ab9ce747327868",
+    "v0.5.1": "2fca0b31e948159ef1a58c15c3263a7a149e4e16",
+    "v0.5.2": "398e50025dc1c99206f49d23836b35b37aa595f9",
+    "v0.6.0": "22ab2fb7238018625aad5c72e8087b659a5927f8",
+    "v0.7.0": "00213225b0c85968eaaebf34bf6bd6d6fdae2783"
+  },
+  "removeAssets": ["nxkit-showcase-*.zip", "nxkit-all-files.zip"]
+}

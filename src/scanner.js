@@ -25,7 +25,7 @@ function loadZxing(url) {
   if (zxingLoad) return zxingLoad;
   zxingLoad = new Promise((res, rej) => {
     const sc = document.createElement("script");
-    sc.src = url; sc.async = true;
+    nx.withSri(sc, url); sc.src = url; sc.async = true;
     sc.onload = () => window.ZXing ? res(window.ZXing) : rej(new Error("ZXing did not load"));
     sc.onerror = () => { zxingLoad = null; rej(new Error("Couldn't load the scanning library")); };
     document.head.appendChild(sc);

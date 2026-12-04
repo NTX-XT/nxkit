@@ -62,7 +62,7 @@ let schema = {
     allowSelf: { type: "boolean", category: WHO, label: "Allow sharing with yourself (for testing)", default: false },
 
     // ---- Access levels ----
-    ...slots("level", 4, LEVELS, [["Label", { type: "string", label: "Level {n}: name shown" }], ["Value", { type: "string", label: "Level {n}: group id or name sent to the workflow" }]]),
+    ...slots("level", 4, LEVELS, [["Label", { type: "string", label: "Level {n}: name shown" }], ["Value", { type: "string", label: "Level {n}: value sent to the workflow (the workflow must map it to a group from its own list; see the connector README)" }]]),
     levels: { showInBuilder: false, type: "string", default: "" },
 
     // ---- Display ----

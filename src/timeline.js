@@ -92,7 +92,7 @@ function dayHeading(s, d) {
           title: String(r[tf] == null ? "" : r[tf]),
           detail: detF && r[detF] != null ? String(r[detF]) : "",
           actor: actF && r[actF] != null ? String(r[actF]) : "",
-          link: linkF && r[linkF] ? String(r[linkF]) : "",
+          link: linkF && r[linkF] ? (nx.safeUrl(r[linkF]) || "") : "", // http(s) only
           colour: valid.includes(cKey) ? cKey : P.prop(s, "defaultColour"),
           icon: icons[type.toLowerCase()] != null ? icons[type.toLowerCase()] : (P.prop(s, "defaultIcon") || "")
         };

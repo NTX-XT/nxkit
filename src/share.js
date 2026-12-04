@@ -7,7 +7,9 @@
 // approval if wanted, adding the tenant user, putting them in the group that holds
 // the app's permission set, sending the email, and writing the share log.
 // Nothing is granted from the browser and no credential is ever in the page.
-// The domain check here is a convenience: the workflow must check it again.
+// Every check here is a convenience, not security: anyone can start the workflow from the
+// browser with values of their own. The workflow must map the level to a group from its
+// own list, re-check the domain and take the requester from its initiator (connector README).
 // With a share log model, the component lists who the page is shared with and
 // re-reads the log while a share is still in progress.
 //
