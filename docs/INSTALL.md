@@ -1,6 +1,6 @@
 # NX Kit install and user guide
 
-Version 0.8.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF.
+Version 0.9.0. Get the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest); `nxkit-all-files.zip` has everything, including this guide as a PDF.
 
 ## Before you start
 
@@ -19,9 +19,9 @@ Version 0.8.0. Get the files from the [latest release](https://github.com/NTX-XT
 
 **Keep the file name exactly `nxkit.zip`.** Import only accepts letters, numbers, dashes and underscores. A name with dots or spaces, such as `nxkit (1).zip` after a second download, makes Import quietly do nothing, with no error.
 
-That's all 29 components installed. They're available on every page in the tenant from now on.
+That's all 36 components installed. They're available on every page in the tenant from now on.
 
-**Note:** Don't open the pack in the code editor and Publish it. The editor rebuilds parts of the pack and can undo the setup that lists all 29 components in the composer. Change the source in this repo instead and import a new zip.
+**Note:** Don't open the pack in the code editor and Publish it. The editor rebuilds parts of the pack and can undo the setup that lists all 36 components in the composer. Change the source in this repo instead and import a new zip.
 
 ## Install the Textura design system
 
@@ -37,19 +37,19 @@ It includes a Vertical Navigation style called *Navy side menu*: the dark Textur
 
 ## Install the showcase app
 
-Optional. The showcase is a home page, this guide and one docs page per component, each with a live example and its full property list. Version 0.8.0 adds three pages under Data display, **Risk heat map**, **Heat table** and **Treemap**, and a *Heat and sized circles* example on the **Map** page.
+Optional. The showcase is a home page, this guide and one docs page per component, each with a live example and its full property list. Version 0.9.0 adds nine pages under Data display: **Waterfall chart**, **Scoring table**, **2x2 matrix**, **Mekko chart**, **Funnel**, **Benchmark bars**, **Insight card**, **Trend chart** and **Gantt chart**. (0.8.0 added Risk heat map, Heat table and Treemap.)
 
 1. Install the component pack and the Textura design system first.
 2. Open **Solutions** in the left menu and select **Import** (on a tenant with no solutions yet, it's the *Import an existing file* card).
-3. Choose `nxkit-showcase-v0.8.1.zip`, give the solution a name and select **Import**. It takes under a minute.
+3. Choose `nxkit-showcase-v0.9.0.zip`, give the solution a name and select **Import**. It takes under a minute.
 4. Open `https://<your tenant>.nintex.app/nx-kit` (Apps > NX Kit also gets you there) and load the sample data (next section).
 5. Optional, for the Action bar approval demo: open **Solutions > NX Kit showcase > Workflows**, open *NXKit TB - Request approval* and **Publish** it as Production. It arrives as a draft and needs no other setup.
 
-Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app, the thirteen tables and the approval workflow (as a draft), and keeps the tables' ids, so the pages find their tables with no setup. The two newest tables, *NXKit Risks* and *NXKit Risk Appetite*, hold a Safalo risk register for the heat map, heat table and treemap pages. It doesn't bring rows, hence the sample data step. The package's export details name the person and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
+Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app, the fifteen tables and the approval workflow (as a draft), and keeps the tables' ids, so the pages find their tables with no setup. *NXKit Risks* and *NXKit Risk Appetite* hold a Safalo risk register for the heat map, heat table and treemap pages; the two newest, *NXKit Options* (eight vendor options scored on criteria) and *NXKit Initiatives* (fourteen improvement ideas), feed the scoring table and the 2x2 matrix. It doesn't bring rows, hence the sample data step. The package's export details name the person and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
 
 ## Load the sample data
 
-The solution package brings the thirteen sample tables but not their rows (or files), so the examples start empty. The Home page has a **Sample data** card that fills them.
+The solution package brings the fifteen sample tables but not their rows (or files), so the examples start empty. The Home page has a **Sample data** card that fills them.
 
 1. Open Home and scroll to the Sample data card at the bottom.
 2. Select **Load sample data**. It takes two or three minutes (several hundred rows, plus a dozen sample files for the help centre) and shows its progress on the card.
@@ -57,14 +57,14 @@ The solution package brings the thirteen sample tables but not their rows (or fi
 
 - It only fills tables that are empty. A table that already has rows is left alone and named on the card, so pressing it twice does no harm.
 - The data is fictional (the company Safalo). Names in the comments and owner fields become you, links point at your tenant, and dates move forward so due dates and "last 30 days" views still look current.
-- **Reset** deletes every row in the thirteen sample tables so you can start again. It asks for a second click first. Don't use it if you've put real data in those tables.
+- **Reset** deletes every row in the fifteen sample tables so you can start again. It asks for a second click first. Don't use it if you've put real data in those tables.
 - Loading sample data never starts the approval workflow. It starts only when someone presses Start approval on the Action bar page, which sends the manager and finance tasks to the approvers.
 
 ## Check it worked
 
 1. Open any page in the page composer (or create a blank one).
 2. Open the Components pane and type *Kanban* in the search box.
-3. Kanban board should appear under **Custom Components**. All 29 NX Kit components are listed there by name.
+3. Kanban board should appear under **Custom Components**. All 36 NX Kit components are listed there by name.
 4. Drag it onto the page. It shows a setup message until you choose a Records model; that's expected.
 
 ## Add a component to a page
