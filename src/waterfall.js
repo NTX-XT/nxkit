@@ -437,14 +437,15 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
             const lvl = it.to, nxt = x0 + slot * (i + 1.5) - barW / 2;
             kids.push(h("div", { key: "c" + it.id, class: "nx-wf-conn", "aria-hidden": "true", styles: { left: p2(bx + barW), top: p2(Math.round(y(lvl)) - 0.5), width: p2(Math.max(0, nxt - bx - barW)), height: "0", borderTopWidth: "1px" } }, []));
           }
-          if (valMode === "stack") kids.push(h("div", { key: "v" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - stackW / 2), top: p2(top - lh * stack[i].length - 3), width: p2(stackW), textAlign: "center" } }, stack[i].map((t, k) => h("div", { key: "s" + k, styles: { fontSize: p2(px), lineHeight: p2(lh) } }, [t]))));
-          else if (valMode === "across") kids.push(h("div", { key: "v" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - valW[i] / 2), top: p2(top - lh - 3), width: p2(valW[i]), textAlign: "center" } }, [vals[i]]));
-          else if (valMode === "up") kids.push(h("div", { key: "v" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - lh / 2), top: p2(top - 4), width: p2(valW[i]), height: p2(lh), transformOrigin: "0 0", transform: "rotate(-90deg)" } }, [vals[i]]));
-          // category label
+          if (valMode === "stack") kids.push(h("div", { key: "vs" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - stackW / 2), top: p2(top - lh * stack[i].length - 3), width: p2(stackW), textAlign: "center" } }, stack[i].map((t, k) => h("div", { key: "s" + k, styles: { fontSize: p2(px), lineHeight: p2(lh) } }, [t]))));
+          else if (valMode === "across") kids.push(h("div", { key: "va" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - valW[i] / 2), top: p2(top - lh - 3), width: p2(valW[i]), textAlign: "center" } }, [vals[i]]));
+          else if (valMode === "up") kids.push(h("div", { key: "vu" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - lh / 2), top: p2(top - 4), width: p2(valW[i]), height: p2(lh), transformOrigin: "0 0", transform: "rotate(-90deg)" } }, [vals[i]]));
+          // category label. Each label and value mode has its own key: maquette only sets the style
+          // keys a new render passes, so one element reused across modes would keep an old rotation or height.
           const ly = head2 + plotH + 6, cls = "nx-wf-lbl" + (isStep(it) ? "" : " nx-wf-lbltot");
-          if (labMode === "wrap") kids.push(h("div", { key: "l" + it.id, class: cls + " nx-wf-lblw", "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - lw / 2), top: p2(ly), width: p2(lw), maxHeight: p2(lh * 2) } }, [it.label]));
-          else if (labMode === "diag") kids.push(h("div", { key: "l" + it.id, class: cls + " nx-wf-lblr", "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - labW[i] - lh * 0.35), top: p2(ly), width: p2(labW[i]), height: p2(lh), transformOrigin: "100% 0", transform: "rotate(-45deg)" } }, [it.label]));
-          else if (i % every === 0) kids.push(h("div", { key: "l" + it.id, class: cls + " nx-wf-lblr", "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - labW[i] - lh / 2), top: p2(ly), width: p2(labW[i]), height: p2(lh), transformOrigin: "100% 0", transform: "rotate(-90deg) translateX(0)" } }, [it.label]));
+          if (labMode === "wrap") kids.push(h("div", { key: "lw" + it.id, class: cls + " nx-wf-lblw", "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - lw / 2), top: p2(ly), width: p2(lw), maxHeight: p2(lh * 2) } }, [it.label]));
+          else if (labMode === "diag") kids.push(h("div", { key: "ld" + it.id, class: cls + " nx-wf-lblr", "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - labW[i] - lh * 0.35), top: p2(ly), width: p2(labW[i]), height: p2(lh), transformOrigin: "100% 0", transform: "rotate(-45deg)" } }, [it.label]));
+          else if (i % every === 0) kids.push(h("div", { key: "lu" + it.id, class: cls + " nx-wf-lblr", "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(cx - labW[i] - lh / 2), top: p2(ly), width: p2(labW[i]), height: p2(lh), transformOrigin: "100% 0", transform: "rotate(-90deg) translateX(0)" } }, [it.label]));
         });
       } else {
         // ---- horizontal bars ----
@@ -478,8 +479,8 @@ let uid = 0; // makes tooltip ids unique when a page has several waterfalls
           pos[it.id] = { x: l, y: by, w: Math.max(1, r - l), h: barH, cx: (l + r) / 2, cy: by };
           kids.push(bar(it, { left: p2(l), top: p2(by), width: p2(Math.max(1, r - l)), height: p2(barH) }));
           if (connectors && i < n - 1) kids.push(h("div", { key: "c" + it.id, class: "nx-wf-conn", "aria-hidden": "true", styles: { left: p2(Math.round(x(it.to)) - 0.5), top: p2(by + barH), width: "0", height: p2(rowH - barH), borderLeftWidth: "1px" } }, []));
-          if (showValues) kids.push(h("div", { key: "v" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(r + 5), top: p2(cy - lh / 2) } }, [vals[i]]));
-          kids.push(h("div", { key: "l" + it.id, class: "nx-wf-lbl nx-wf-lblh" + (isStep(it) ? "" : " nx-wf-lbltot"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: "0", width: p2(labColW), top: p2(cy - lh / 2), height: p2(lh) } }, [it.label]));
+          if (showValues) kids.push(h("div", { key: "vh" + it.id, class: "nx-wf-val" + (isStep(it) ? "" : " nx-wf-valt"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: p2(r + 5), top: p2(cy - lh / 2) } }, [vals[i]]));
+          kids.push(h("div", { key: "lh" + it.id, class: "nx-wf-lbl nx-wf-lblh" + (isStep(it) ? "" : " nx-wf-lbltot"), "aria-hidden": "true", styles: { fontSize: p2(px), lineHeight: p2(lh), left: "0", width: p2(labColW), top: p2(cy - lh / 2), height: p2(lh) } }, [it.label]));
         });
       }
 
