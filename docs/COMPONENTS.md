@@ -4,42 +4,42 @@ Generated from each component's schema (`src/<component>.schema.js`), so it matc
 
 ## Components
 
-- [Workflow task panel](#nx-kit-workflow-task-panel) `<nxkit__taskpanel>`
-- [Process map](#nx-kit-process-map) `<nxkit__processmap>`
-- [KPI tile](#nx-kit-kpi-tile) `<nxkit__kpi>`
-- [Trend chart](#nx-kit-trend-chart) `<nxkit__trend>`
-- [Chip filter](#nx-kit-chip-filter) `<nxkit__chips>`
-- [Timeline](#nx-kit-timeline) `<nxkit__timeline>`
-- [AI suggestion card](#nx-kit-ai-suggestion-card) `<nxkit__aisuggest>`
-- [Roadmap](#nx-kit-roadmap) `<nxkit__roadmap>`
-- [Action bar](#nx-kit-action-bar) `<nxkit__actions>`
-- [eSign launcher](#nx-kit-esign-launcher) `<nxkit__esign>`
-- [Connect card](#nx-kit-connect-card) `<nxkit__connect>`
-- [Stage tracker](#nx-kit-stage-tracker) `<nxkit__stages>`
-- [Kanban board](#nx-kit-kanban-board) `<nxkit__kanban>`
-- [Comments thread](#nx-kit-comments-thread) `<nxkit__comments>`
-- [SLA countdown](#nx-kit-sla-countdown) `<nxkit__sla>`
-- [People](#nx-kit-people) `<nxkit__people>`
-- [Signature pad](#nx-kit-signature-pad) `<nxkit__signature>`
-- [Barcode scanner](#nx-kit-barcode-scanner) `<nxkit__scanner>`
-- [Calendar](#nx-kit-calendar) `<nxkit__calendar>`
-- [Map](#nx-kit-map) `<nxkit__map>`
-- [Address finder](#nx-kit-address-finder) `<nxkit__address>`
-- [Rating](#nx-kit-rating) `<nxkit__rating>`
-- [Progress ring](#nx-kit-progress-ring) `<nxkit__progress>`
-- [Fill from a document](#nx-kit-fill-from-a-document) `<nxkit__docfill>`
-- [Share access](#nx-kit-share-access) `<nxkit__share>`
-- [File gallery](#nx-kit-file-gallery) `<nxkit__gallery>`
-- [Risk heat map](#nx-kit-risk-heat-map) `<nxkit__heatmap>`
-- [Heat table](#nx-kit-heat-table) `<nxkit__heattable>`
-- [Treemap](#nx-kit-treemap) `<nxkit__treemap>`
-- [Waterfall chart](#nx-kit-waterfall-chart) `<nxkit__waterfall>`
-- [Scoring table](#nx-kit-scoring-table) `<nxkit__scorecard>`
-- [2x2 matrix](#nx-kit-2x2-matrix) `<nxkit__quadrant>`
-- [Mekko chart](#nx-kit-mekko-chart) `<nxkit__mekko>`
-- [Funnel](#nx-kit-funnel) `<nxkit__funnel>`
-- [Benchmark bars](#nx-kit-benchmark-bars) `<nxkit__benchmark>`
-- [Insight card](#nx-kit-insight-card) `<nxkit__insight>`
+- [Workflow task panel](#nx-kit---workflow-task-panel) `<nxkit__taskpanel>`
+- [Process map](#nx-kit---process-map) `<nxkit__processmap>`
+- [KPI tile](#nx-kit---kpi-tile) `<nxkit__kpi>`
+- [Trend chart](#nx-kit---trend-chart) `<nxkit__trend>`
+- [Chip filter](#nx-kit---chip-filter) `<nxkit__chips>`
+- [Timeline](#nx-kit---timeline) `<nxkit__timeline>`
+- [AI suggestion card](#nx-kit---ai-suggestion-card) `<nxkit__aisuggest>`
+- [Roadmap](#nx-kit---roadmap) `<nxkit__roadmap>`
+- [Action bar](#nx-kit---action-bar) `<nxkit__actions>`
+- [eSign launcher](#nx-kit---esign-launcher) `<nxkit__esign>`
+- [Connect card](#nx-kit---connect-card) `<nxkit__connect>`
+- [Stage tracker](#nx-kit---stage-tracker) `<nxkit__stages>`
+- [Kanban board](#nx-kit---kanban-board) `<nxkit__kanban>`
+- [Comments thread](#nx-kit---comments-thread) `<nxkit__comments>`
+- [SLA countdown](#nx-kit---sla-countdown) `<nxkit__sla>`
+- [People](#nx-kit---people) `<nxkit__people>`
+- [Signature pad](#nx-kit---signature-pad) `<nxkit__signature>`
+- [Barcode scanner](#nx-kit---barcode-scanner) `<nxkit__scanner>`
+- [Calendar](#nx-kit---calendar) `<nxkit__calendar>`
+- [Map](#nx-kit---map) `<nxkit__map>`
+- [Address finder](#nx-kit---address-finder) `<nxkit__address>`
+- [Rating](#nx-kit---rating) `<nxkit__rating>`
+- [Progress ring](#nx-kit---progress-ring) `<nxkit__progress>`
+- [Fill from a document](#nx-kit---fill-from-a-document) `<nxkit__docfill>`
+- [Share access](#nx-kit---share-access) `<nxkit__share>`
+- [File gallery](#nx-kit---file-gallery) `<nxkit__gallery>`
+- [Risk heat map](#nx-kit---risk-heat-map) `<nxkit__heatmap>`
+- [Heat table](#nx-kit---heat-table) `<nxkit__heattable>`
+- [Treemap](#nx-kit---treemap) `<nxkit__treemap>`
+- [Waterfall chart](#nx-kit---waterfall-chart) `<nxkit__waterfall>`
+- [Scoring table](#nx-kit---scoring-table) `<nxkit__scorecard>`
+- [2x2 matrix](#nx-kit---2x2-matrix) `<nxkit__quadrant>`
+- [Mekko chart](#nx-kit---mekko-chart) `<nxkit__mekko>`
+- [Funnel](#nx-kit---funnel) `<nxkit__funnel>`
+- [Benchmark bars](#nx-kit---benchmark-bars) `<nxkit__benchmark>`
+- [Insight card](#nx-kit---insight-card) `<nxkit__insight>`
 
 ## NX Kit - Workflow task panel
 
