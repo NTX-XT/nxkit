@@ -319,7 +319,24 @@ let uid = 0;
         const trackKids = refSegs("r").concat([
           h("span", { key: "f", class: fillCls, "aria-hidden": "true", styles: { left: plot(f0), width: plot(f1 - f0) } }, [])
         ]);
-        if (showValues || gl) trackKids.push(h("span", { key: "v", class: "nx-bm-val" + (b.hl ? " nx-bm-valhl" : ""), "aria-hidden": "true", styles: { left: plot(v < 0 ? fz : f1), maxWidth: "calc(100% - " + plot(v < 0 ? fz : f1) + ")" } }, [
+        // The value (and gap note) starts at the bar end. When a reference line falls where the note
+        // would sit, the note moves just past the line (wrapping if it must); with no room there it
+        // goes inside the bar end.
+        let valStyles = null;
+        if (showValues || gl) {
+          const anchor = v < 0 ? fz : f1;
+          const tw = Math.max(120, (st.w || 600) * (1 - LW / 100)), plotW = tw - Math.min(G, 0.55 * tw);
+          const labW = ((showValues ? fmt(v) : "") + (gl ? "  " + gl : "")).length * cw + 14;
+          const ax = anchor * plotW;
+          const hits = refs.map(r => pos(r.v) * plotW).filter(x => x > ax - 2 && x < ax + labW);
+          if (hits.length) {
+            const past = Math.max.apply(null, hits) + 4;
+            if (past + Math.min(labW, 60) <= tw) valStyles = { left: "calc(" + plot(anchor) + " + " + Math.round(past - ax) + "px)", maxWidth: "calc(100% - " + plot(anchor) + " - " + Math.round(past - ax) + "px)" };
+            else if (v >= 0 && (f1 - f0) * plotW >= labW) valStyles = { right: "calc(100% - " + plot(f1) + ")", maxWidth: plot(f1 - f0) };
+          }
+          if (!valStyles) valStyles = { left: plot(anchor), maxWidth: "calc(100% - " + plot(anchor) + ")" };
+        }
+        if (showValues || gl) trackKids.push(h("span", { key: "v", class: "nx-bm-val" + (b.hl ? " nx-bm-valhl" : ""), "aria-hidden": "true", styles: valStyles }, [
           showValues ? fmt(v) : "", gl ? h("span", { key: "g", class: "nx-bm-gap" }, [gl]) : null
         ]));
         if (tipOn(b.id)) {

@@ -59,6 +59,7 @@ function mapProp(s, key) {
 function toTime(v) {
   if (v == null || v === "") return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return nx.toDay(v);
+  if (typeof v === "string" && /^\d{10,13}$/.test(v.trim())) v = Number(v.trim()) * (v.trim().length === 10 ? 1000 : 1); // epoch seconds or ms
   const d = new Date(v); return isNaN(d) ? null : d;
 }
 function fmt(d, o) { try { return new Intl.DateTimeFormat(undefined, o).format(d); } catch (e) { return d.toDateString(); } }
@@ -325,11 +326,21 @@ function gantt(c, s, h, items, f) {
     scale = COARSER[scale];
   }
   cols = cols.slice(0, MAX_GANTT_COLUMNS);
-  const W = Math.max(12, Math.round(P.num(s, "ganttColumnWidth")) || AUTO_W[scale]);
+  const fixedW = Math.round(P.num(s, "ganttColumnWidth"));
+  let W = Math.max(12, fixedW || AUTO_W[scale]);
   const barLabel = ["none", "progress", "title", "both"].includes(F("ganttBarLabel")) ? F("ganttBarLabel") : "progress";
   // Room after the last bar for its label when the range is automatic.
   if (autoEnd && barLabel !== "none") { const want = Math.ceil((barLabel === "progress" ? 48 : 150) / W); for (let i = 0; i < want; i++) { const d = cols[cols.length - 1].n; cols.push({ d, n: colNext(d, scale) }); } }
   const GUT = 10; // room before the first column, so a milestone on the first day is whole
+  // Automatic column width: widen the columns to fill the measured width beside the task list.
+  // The width is measured on mount and on resize; while it is unknown or 0 (rendered before
+  // layout, or in a hidden tab) the columns keep their standard width.
+  if (!fixedW && st.gw > 0) {
+    const NW0 = Math.max(80, Math.round(P.num(s, "ganttListWidth")) || 220);
+    const list0 = NW0 + (P.bool(s, "listOwner") && !!f.owner ? 110 : 0) + (P.bool(s, "listDates") ? 176 : 0) + (P.bool(s, "listProgress") && !!pf ? 62 : 0);
+    const room = st.gw - Math.min(list0, st.gw * 0.58) - 4;
+    if (room > GUT + cols.length * W) W = Math.max(W, Math.floor((room - GUT) / cols.length));
+  }
   const total = GUT + cols.length * W;
   const t0 = cols[0].d.getTime(), tEnd = cols[cols.length - 1].n.getTime();
   const xOf = d => {
@@ -527,7 +538,24 @@ function gantt(c, s, h, items, f) {
     chead, h("div", { key: "cb", class: "nx-rm-g-body", styles: { height: rows.length * RH + "px" } }, body)
   ]);
   const maxH = Math.round(P.num(s, "maxHeight")) || 0;
-  const out = [h("div", { key: "scroll", class: "nx-rm-g-scroll" + (dk ? " nx-rm-dark-frame" : ""), styles: maxH ? { maxHeight: maxH + "px" } : {}, onscroll: () => { if (st.tip) { st.tip = null; nx.redraw(c); } } }, [
+  // Measure the width the Gantt has (on mount, and again whenever it changes, such as a hidden tab
+  // being shown). A width of 0 is ignored: the columns keep their standard width until it is known.
+  function trackW(el) {
+    if (!el) return;
+    const measure = () => {
+      let w = el.clientWidth || (el.getBoundingClientRect ? el.getBoundingClientRect().width : 0);
+      if (!w && el.parentNode) w = el.parentNode.clientWidth || 0;
+      if (w > 0 && Math.abs(w - (st.gw || 0)) > 1) { st.gw = w; nx.redraw(c); }
+    };
+    if (st.gEl !== el) {
+      st.gEl = el;
+      if (st.ro) { try { st.ro.disconnect(); } catch (x) { } st.ro = null; }
+      if (st.onResize) { try { window.removeEventListener("resize", st.onResize); } catch (x) { } st.onResize = null; }
+      try { st.ro = new ResizeObserver(measure); st.ro.observe(el); } catch (x) { st.onResize = measure; window.addEventListener("resize", measure); }
+    }
+    measure();
+  }
+  const out = [h("div", { key: "scroll", class: "nx-rm-g-scroll" + (dk ? " nx-rm-dark-frame" : ""), styles: maxH ? { maxHeight: maxH + "px" } : {}, afterCreate: trackW, afterUpdate: trackW, onscroll: () => { if (st.tip) { st.tip = null; nx.redraw(c); } } }, [
     h("div", { key: "inner", class: "nx-rm-g-inner" }, [listCol, chart])
   ])];
 
@@ -680,7 +708,7 @@ let uid = 0; // makes DOM ids unique when a page has several Gantt charts
       c._st = { sel: null, tip: null, focus: null, collapsed: {}, autoDone: false, busy: false, err: null, snap: null, applied: [], skipped: 0 };
       c._sub = nx.subscribe("models.loaded", () => nx.redraw(c));
     },
-    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); },
+    destroy(c) { nx.clearApplied(c._st); nx.unsubscribe(c._sub); try { if (c._st.ro) c._st.ro.disconnect(); } catch (e) { } try { if (c._st.onResize) window.removeEventListener("resize", c._st.onResize); } catch (e) { } },
 
     // Every element carries a key (see nxcommon redraw note).
     render(c, s, cpi, h) {

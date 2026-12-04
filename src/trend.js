@@ -458,10 +458,18 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
         if (pct && !ser.isLine) value = P.txt(s, "textShare", { value, pct: pctF(shown(ser, i)) });
         return P.txt(s, "textPoint", { period: fullLabel(s, r.starts[i], bucket), series: ser.name, value });
       };
+      // Legend values follow the period under the pointer (else the focused or selected one, else
+      // the latest period with any data, so a current part-period of zeros isn't what it shows).
+      const legendVals = P.bool(s, "showLegend") && P.bool(s, "showValues");
       const markProps = (ser, si, i, cls, geo) => {
         const id = domId(si, i);
         const p = Object.assign({ key: "m|" + ser.key + "|" + i, class: cls + (dimmed(ser, i) ? " nx-tr-dim" : "") + (interactive ? " nx-tr-hit" : "") }, geo);
         p["aria-label"] = ariaFor(ser, i);
+        if (legendVals) {
+          const t = r.starts[i].getTime();
+          p.onmouseenter = () => { if (st.hoverT !== t) { st.hoverT = t; nx.redraw(c); } };
+          p.onmouseleave = () => { if (st.hoverT === t) { st.hoverT = null; nx.redraw(c); } };
+        }
         if (interactive) {
           p.id = id; p.role = "button"; p.tabindex = "-1"; p["aria-pressed"] = isSel(ser, i) ? "true" : "false";
           p.onclick = () => choose(ser, i);
@@ -668,19 +676,32 @@ let uid = 0; // makes DOM ids unique when a page has several trend charts
       // ---------- legend ----------
       const toggle = P.bool(s, "legendToggle");
       const legendSeries = allSeries;
-      const legend = P.bool(s, "showLegend") ? h("div", { key: "legend", class: "nx-tr-legend" }, legendSeries.map((ser, si) => {
+      const nP = r.starts.length;
+      let li = -1;
+      if (legendVals) {
+        const at = t => t == null ? -1 : r.starts.findIndex(d => d.getTime() === t);
+        const focusMark = st.ring ? marks.find(m => m.id === st.ring) : null;
+        li = at(st.hoverT);
+        if (li < 0 && focusMark) li = focusMark.i;
+        if (li < 0 && st.sel) li = at(st.sel.t);
+        if (li < 0) for (let i = nP - 1; i >= 0; i--) { if (allSeries.some(x => x.cells && x.cells[i] && x.cells[i].c > 0)) { li = i; break; } }
+        if (li < 0) li = nP - 1;
+      }
+      // When the values are for a period other than the last, the legend starts with that period's name.
+      const legendPeriod = legendVals && li >= 0 && li !== nP - 1 ? [h("span", { key: "lp", class: "nx-tr-key nx-tr-last" }, [label(s, r.starts[li], bucket)])] : [];
+      const legend = P.bool(s, "showLegend") ? h("div", { key: "legend", class: "nx-tr-legend" }, legendPeriod.concat(legendSeries.map((ser, si) => {
         const off = !!hidden[ser.key];
         const kids = [
           h("span", { key: "sw", class: (ser.isLine && combo ? "nx-tr-lineswatch" : "nx-tr-swatch") + " nx-tr-b" + ser.ck, "aria-hidden": "true" }, []),
           h("span", { key: "nm" }, [ser.name]),
-          P.bool(s, "showValues") ? h("span", { key: "lv", class: "nx-tr-last" }, [ser.isLine ? LF(ser.values[ser.values.length - 1]) : F(ser.values[ser.values.length - 1])]) : null
+          legendVals && li >= 0 ? h("span", { key: "lv", class: "nx-tr-last" }, [ser.isLine ? LF(ser.values[li]) : F(ser.values[li])]) : null
         ];
         if (!toggle) return h("span", { key: "k" + si, class: "nx-tr-key" }, kids);
         return h("button", {
           key: "k|" + ser.key, type: "button", class: "nx-tr-key nx-tr-keybtn" + (off ? " nx-tr-keyoff" : ""), "aria-pressed": off ? "false" : "true",
           title: P.txt(s, "textLegendHint", { series: ser.name }), onclick: () => { if (hidden[ser.key]) delete hidden[ser.key]; else hidden[ser.key] = true; nx.redraw(c); }
         }, kids);
-      })) : null;
+      }))) : null;
 
       // ---------- the selection ----------
       const out = [head,
