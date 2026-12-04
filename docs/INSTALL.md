@@ -41,11 +41,11 @@ Optional. The showcase is a home page, this guide and one docs page per componen
 
 1. Install the component pack and the Textura design system first.
 2. Open **Solutions** in the left menu and select **Import** (on a tenant with no solutions yet, it's the *Import an existing file* card).
-3. Choose `nxkit-showcase-v0.9.0.zip`, give the solution a name and select **Import**. It takes under a minute.
+3. Choose `nxkit-showcase-v0.9.2.zip`, give the solution a name and select **Import**. It takes under a minute.
 4. Open `https://<your tenant>.nintex.app/nx-kit` (Apps > NX Kit also gets you there) and load the sample data (next section).
-5. Optional, for the Action bar approval demo: open **Solutions > NX Kit showcase > Workflows**, open *NXKit TB - Request approval* and **Publish** it as Production. It arrives as a draft and needs no other setup.
+5. Optional, for the Action bar approval demo: the package doesn't include an approval workflow (a workflow carries its author's name and email, so it was left out). To try Start approval, create a workflow in the solution with the start event **Tables - Update row** on *NXKit Requests* and the start condition **Workflow Instance ID equals `requested`**, then add your own approval steps and publish it.
 
-Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app, the fifteen tables and the approval workflow (as a draft), and keeps the tables' ids, so the pages find their tables with no setup. *NXKit Risks* and *NXKit Risk Appetite* hold a Safalo risk register for the heat map, heat table and treemap pages; the two newest, *NXKit Options* (eight vendor options scored on criteria) and *NXKit Initiatives* (fourteen improvement ideas), feed the scoring table and the 2x2 matrix. It doesn't bring rows, hence the sample data step. The package's export details name the person and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
+Give the solution the name *NX Kit showcase*, so a later version overwrites it. The import brings the app and the fifteen tables, and keeps the tables' ids, so the pages find their tables with no setup. *NXKit Risks* and *NXKit Risk Appetite* hold a Safalo risk register for the heat map, heat table and treemap pages; the two newest, *NXKit Options* (eight vendor options scored on criteria) and *NXKit Initiatives* (fourteen improvement ideas), feed the scoring table and the 2x2 matrix. It doesn't bring rows, hence the sample data step. The package's export details carry the ids (not the names) of the account and tenant it was exported from; that's normal for a Nintex solution package and doesn't link your copy to that tenant.
 
 ## Load the sample data
 
@@ -58,7 +58,7 @@ The solution package brings the fifteen sample tables but not their rows (or fil
 - It only fills tables that are empty. A table that already has rows is left alone and named on the card, so pressing it twice does no harm.
 - The data is fictional (the company Safalo). Names in the comments and owner fields become you, links point at your tenant, and dates move forward so due dates and "last 30 days" views still look current.
 - **Reset** deletes every row in the fifteen sample tables so you can start again. It asks for a second click first. Don't use it if you've put real data in those tables.
-- Loading sample data never starts the approval workflow. It starts only when someone presses Start approval on the Action bar page, which sends the manager and finance tasks to the approvers.
+- Loading sample data never starts an approval workflow built as in step 5. It starts only when someone presses Start approval on the Action bar page.
 
 ## Check it worked
 
@@ -123,7 +123,7 @@ Tested on a page in use: after Delete and Import the page rendered exactly as be
 | Only one component, called taskpanel | An early version of the pack | Delete it, then import the current zip |
 | Import does nothing and no pack appears | The zip's file name has dots or spaces (for example `nxkit (1).zip`) | Rename the file to `nxkit.zip` and import again |
 | Importing a newer pack changes nothing | Import doesn't replace a pack that's already installed | Delete the pack, then Import the new zip |
-| Start approval on the Action bar page does nothing | The approval workflow is still a draft after import | Publish *NXKit TB - Request approval* as Production |
+| Start approval on the Action bar page does nothing | There is no published approval workflow (the package doesn't include one) | Build and publish one as in step 5 of the showcase install |
 | NX Kit components vanished from a page | The pack was deleted or turned inactive | Import the pack again (or switch it back to active); the components come back with their settings |
 | No Import option under Design Systems | The menu only appears once at least one design system exists | Create any design system first, then Import |
 | Two components called Calendar | One is the built-in Calendar, one is NX Kit's (older pack) | Pick the one under Custom Components; newer packs call it Event calendar |

@@ -37,7 +37,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 | --- | --- | --- |
 | `nxkit.zip` | The component pack: all 36 components. Keep this exact file name (see below) | Yes |
 | `nintex-textura-design-system.json` | The Nintex Textura design system (colours, type, the navy side menu) | Optional, for the Textura look |
-| `nxkit-showcase-v0.9.0.zip` | Solution package: the NX Kit showcase app, fifteen sample tables (with sample files) and an approval workflow. One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
+| `nxkit-showcase-v0.9.2.zip` | Solution package: the NX Kit showcase app and fifteen sample tables (with sample files). One docs page per component, each with a live example | Optional, but the fastest way to learn the kit |
 | `nxkit-share-access-connector-v1.2.json` | Xtension for the Share access component's workflow. Works in any region: you pick the region when you create the connection | Only if you use Share access |
 | `nxkit-install-guide.pdf` | The install guide, [docs/INSTALL.md](docs/INSTALL.md), as a PDF to hand on | Handy |
 
@@ -45,7 +45,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 
 1. In your tenant, open **Apps > Files > Component packs (Beta)**, select **Import** and choose `nxkit.zip`. It appears as `nxkit`, active. **Keep the file name exactly `nxkit.zip`**: Import only accepts letters, numbers, dashes and underscores, and quietly does nothing if the name has dots or spaces, for example `nxkit (1).zip` after a second download.
 2. Optional: **Apps > Design Systems**, the menu beside Create design system, **Import** the Textura file.
-3. Optional: **Solutions > Import** the showcase package, open `https://<your tenant>.nintex.app/nx-kit`, and select **Load sample data** on the Home page. For the approval demo, publish the *NXKit TB - Request approval* workflow; it arrives as a draft.
+3. Optional: **Solutions > Import** the showcase package, open `https://<your tenant>.nintex.app/nx-kit`, and select **Load sample data** on the Home page. The Action bar's Start approval button needs an approval workflow of your own (see the install guide); the package doesn't include one.
 4. In any page's composer, search the Components pane for a component (try *Kanban*). NX Kit components are listed under Custom Components.
 
 The full guide, including updating and troubleshooting, is in [docs/INSTALL.md](docs/INSTALL.md). Every property of every component is in [docs/COMPONENTS.md](docs/COMPONENTS.md). To build a risk dashboard from your own risk table, see [docs/RISK-DASHBOARD.md](docs/RISK-DASHBOARD.md).
