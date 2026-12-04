@@ -47,6 +47,13 @@ function lighten(hex, amt) {
   return "#" + [mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)].map(v => v.toString(16).padStart(2, "0")).join("");
 }
 
+// A hex colour at some opacity (anything else is returned as it is).
+function alpha(hex, a) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim()); if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+
 const PALETTES = {
   ocean: { primary: "#0B6E99", success: "#0F9D8A", warning: "#F2A541", error: "#D1495B", neutral: "#8D99AE" },
   sunset: { primary: "#E4572E", success: "#6A994E", warning: "#F4B400", error: "#9B2335", neutral: "#A1887F" },
@@ -160,14 +167,87 @@ let styles = {
       "nx-rm-ht-midnight-card": { borderRadius: R, padding: `${s.gap} ${s.pad}`, borderTopWidth: "3px", borderTopStyle: "solid" },
       "nx-rm-ht-midnight-mk": { boxShadow: "0 0 0 5px rgba(255,255,255,0.08)" },
 
+      // ---- Gantt layout ----
+      // Bars, milestones and summary bars take their colour from an ink role class (color) and
+      // paint with currentColor, so every palette and status colour works without more classes.
+      "nx-rm-g": { position: "relative" },
+      "nx-rm-g-scroll": { overflow: "auto", position: "relative", border: `1px solid ${s.border}`, borderRadius: R, background: s.surface },
+      "nx-rm-g-inner": { display: "flex", alignItems: "flex-start", width: "max-content", minWidth: "100%" },
+      "nx-rm-g-list": { position: "sticky", left: 0, zIndex: 3, flex: "none", maxWidth: "58vw", overflow: "hidden", background: s.surface, borderRight: `1px solid ${s.border}`, boxSizing: "border-box" },
+      "nx-rm-g-lhead": { position: "sticky", top: 0, zIndex: 4, display: "flex", alignItems: "flex-end", background: s.surface, borderBottom: `1px solid ${s.border}`, boxSizing: "border-box", paddingBottom: "4px" },
+      "nx-rm-g-lh": { flex: "none", boxSizing: "border-box", padding: "0 8px", fontSize: s.smallSize, fontWeight: s.bold, color: s.muted, textTransform: "uppercase", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+      "nx-rm-g-lhname": { maxWidth: "40vw" },
+      "nx-rm-g-lbody": { position: "relative" },
+      "nx-rm-g-lrow": { display: "flex", alignItems: "center", boxSizing: "border-box", minWidth: 0 },
+      "nx-rm-g-odd": { background: s.tint },
+      "nx-rm-g-selrow": { background: alpha(s.primary, 0.14), boxShadow: `inset 3px 0 0 ${s.primary}` },
+      "nx-rm-g-hotrow": { background: alpha(s.primary, 0.08) },
+      "nx-rm-g-namebox": { flex: "none", maxWidth: "40vw", height: "100%", display: "flex", alignItems: "center", minWidth: 0 },
+      "nx-rm-g-name": { font: "inherit", fontSize: s.bodySize, color: "inherit", background: "none", border: 0, textAlign: "left", flex: "1 1 auto", minWidth: 0, height: "100%", display: "flex", alignItems: "center", gap: "6px", padding: "0 8px", cursor: "pointer", overflow: "hidden", boxSizing: "border-box", borderRadius: "4px" },
+      "nx-rm-g-grp": { fontWeight: s.bold },
+      "nx-rm-g-nametext": { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 },
+      "nx-rm-g-chev": { flex: "none", width: "14px", textAlign: "center", fontSize: "11px", color: s.muted },
+      "nx-rm-g-count": { flex: "none", fontSize: s.smallSize, fontWeight: "normal", color: s.muted, padding: "0 6px", borderRadius: "999px", border: `1px solid ${s.border}` },
+      "nx-rm-g-cell": { flex: "none", boxSizing: "border-box", padding: "0 8px", fontSize: s.smallSize, color: s.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+      "nx-rm-g-num": { textAlign: "right", fontVariantNumeric: "tabular-nums" },
+      "nx-rm-g-link": { flex: "none", padding: "0 6px", color: s.primary, textDecoration: "none", fontWeight: s.bold },
+      "nx-rm-g-chart": { position: "relative", flex: "none" },
+      "nx-rm-g-chead": { position: "sticky", top: 0, zIndex: 2, background: s.surface, borderBottom: `1px solid ${s.border}`, boxSizing: "border-box" },
+      "nx-rm-g-top": { position: "absolute", top: 0, height: "22px", lineHeight: "22px", boxSizing: "border-box", padding: "0 6px", borderLeft: `1px solid ${s.border}`, fontSize: s.smallSize, fontWeight: s.bold, whiteSpace: "nowrap", overflow: "hidden" },
+      "nx-rm-g-bot": { position: "absolute", top: "22px", height: "21px", lineHeight: "21px", boxSizing: "border-box", borderLeft: `1px solid ${s.border}`, fontSize: "11px", color: s.muted, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden" },
+      "nx-rm-g-body": { position: "relative" },
+      "nx-rm-g-grid": { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, backgroundImage: `linear-gradient(to right, ${s.border} 1px, transparent 1px)`, pointerEvents: "none" },
+      "nx-rm-g-stripe": { position: "absolute", left: 0, right: 0, pointerEvents: "none" },
+      "nx-rm-g-weekend": { position: "absolute", top: 0, bottom: 0, background: s.tint, opacity: 0.7, pointerEvents: "none" },
+      "nx-rm-g-today": { position: "absolute", top: 0, bottom: 0, width: "2px", marginLeft: "-1px", zIndex: 1, pointerEvents: "none" },
+      "nx-rm-g-svg": { position: "absolute", left: 0, top: 0, zIndex: 1, pointerEvents: "none", overflow: "visible" },
+      "nx-rm-g-dep": { fill: "none", stroke: s.muted, strokeWidth: "1.3", strokeLinejoin: "round" },
+      "nx-rm-g-arrow": { fill: s.muted, stroke: "none" },
+      "nx-rm-g-deplate": { stroke: s.error, strokeDasharray: "4 3" },
+      "nx-rm-g-dephot": { strokeWidth: "2.2" },
+      "nx-rm-g-bar": { position: "absolute", zIndex: 2, boxSizing: "border-box", border: "1px solid currentColor", borderRadius: "4px", overflow: "hidden", cursor: "pointer" },
+      "nx-rm-g-rest": { position: "absolute", left: 0, top: 0, right: 0, bottom: 0, background: "currentColor", opacity: 0.32 },
+      "nx-rm-g-solid": { opacity: 0.85 },
+      "nx-rm-g-done": { position: "absolute", left: 0, top: 0, bottom: 0, background: "currentColor" },
+      "nx-rm-gbt-pill": { borderRadius: "999px" },
+      "nx-rm-gbt-chevron": { borderRadius: 0, clipPath: "polygon(0 0, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, 0 100%)" },
+      "nx-rm-gbt-blocks": { borderRadius: "2px" },
+      "nx-rm-gbt-bars": { borderRadius: "999px" },
+      "nx-rm-g-ms": { position: "absolute", zIndex: 2, boxSizing: "border-box", background: "currentColor", transform: "rotate(45deg)", border: `2px solid ${s.surface}`, cursor: "pointer" },
+      "nx-rm-g-hot": { boxShadow: `0 0 0 2px ${s.surface}, 0 0 0 4px ${s.text}` },
+      "nx-rm-g-late": { outline: `2px dashed ${s.error}`, outlineOffset: "2px" },
+      "nx-rm-g-base": { position: "absolute", zIndex: 2, height: "4px", borderRadius: "2px", background: s.muted, opacity: 0.75, pointerEvents: "none" },
+      "nx-rm-g-sum": { position: "absolute", zIndex: 2, height: "6px", borderRadius: "1px", background: "currentColor", opacity: 0.6, pointerEvents: "none" },
+      "nx-rm-g-lab": { position: "absolute", zIndex: 2, fontSize: s.smallSize, lineHeight: "18px", color: s.muted, whiteSpace: "nowrap", pointerEvents: "none" },
+      "nx-rm-g-legend": { display: "flex", flexWrap: "wrap", gap: `4px ${s.pad}`, marginTop: s.gap, fontSize: s.smallSize, color: s.muted },
+      "nx-rm-g-lg": { display: "inline-flex", alignItems: "center", gap: "6px" },
+      "nx-rm-g-sw": { display: "inline-block", flex: "none", width: "14px", height: "8px", borderRadius: "2px", background: "currentColor" },
+      "nx-rm-g-swms": { display: "inline-block", width: "8px", height: "8px", background: s.muted, transform: "rotate(45deg)", margin: "0 3px" },
+      "nx-rm-g-swbase": { display: "inline-block", width: "16px", height: "4px", borderRadius: "2px", background: s.muted },
+      "nx-rm-g-swtoday": { display: "inline-block", width: "2px", height: "12px", margin: "0 6px" },
+      "nx-rm-g-swlate": { display: "inline-block", width: "18px", height: 0, borderTop: `2px dashed ${s.error}` },
+      "nx-rm-g-note": { marginTop: "4px", fontSize: s.smallSize, color: s.muted },
+      "nx-rm-g-sel": { marginTop: s.pad, paddingTop: s.gap, borderTop: `1px solid ${s.border}` },
+      "nx-rm-g-selhead": { display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: s.gap, fontWeight: s.bold, marginBottom: "4px" },
+      "nx-rm-g-clear": { font: "inherit", fontSize: s.smallSize, fontWeight: "normal", color: s.primary, background: "none", border: 0, padding: "2px 4px", cursor: "pointer", textDecoration: "underline" },
+      "nx-rm-g-line": { fontSize: s.smallSize, color: s.muted, marginTop: "2px" },
+      "nx-rm-g-warn": { fontSize: s.smallSize, color: s.error, fontWeight: s.bold, marginTop: "4px" },
+      "nx-rm-g-tip": { position: "fixed", zIndex: 1000, whiteSpace: "nowrap", pointerEvents: "none", background: s.text, color: s.surface, borderRadius: "4px", padding: "6px 10px", fontSize: s.smallSize, lineHeight: 1.4, textAlign: "left", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" },
+      "nx-rm-g-tip1": { fontWeight: s.bold },
+      "nx-rm-g-tiplate": { fontWeight: s.bold, textDecoration: "underline" },
+
       // ---- dark slide (Midnight) ----
       "nx-rm-dark": { background: DARK.bg, color: DARK.text, borderColor: DARK.bg },
       "nx-rm-dark-band": { background: DARK.band },
-      "nx-rm-dark-head": { color: DARK.muted, borderBottomColor: DARK.line },
+      "nx-rm-dark-head": { color: DARK.muted, borderBottomColor: DARK.line, borderLeftColor: DARK.line },
       "nx-rm-dark-meta": { color: DARK.muted },
       "nx-rm-dark-line": { background: DARK.line },
       "nx-rm-dark-card": { background: DARK.band, color: DARK.text },
-      "nx-rm-dark-now": { background: "rgba(255,255,255,0.07)", opacity: 1 }
+      "nx-rm-dark-now": { background: "rgba(255,255,255,0.07)", opacity: 1 },
+      "nx-rm-dark-surf": { background: DARK.bg, borderColor: DARK.line },
+      "nx-rm-dark-odd": { background: DARK.band },
+      "nx-rm-dark-frame": { background: DARK.bg, borderColor: DARK.line },
+      "nx-rm-dark-grid": { backgroundImage: `linear-gradient(to right, ${DARK.line} 1px, transparent 1px)` }
     };
 
     // ---- colour roles, per palette and status (last, so they win) ----
