@@ -113,6 +113,15 @@ The connector works in any region. When you create its connection, type your ten
 - Between Delete and Import, pages that use NX Kit components still load, but those components don't show. Once the new pack is in, they come back with the properties you set. To remove the kit for good, delete the pack; pages keep the components in their design but show nothing for them, so remove them from the pages in the composer.
 - To update the showcase, open **Solutions**, select **Import**, choose the newer package and give it the same solution name, then confirm the overwrite. Table rows and any pages you added to the app are kept. The kit's own pages are replaced, so don't edit them: copy a page if you want your own version of it.
 
+### Upgrading from 0.8.0 to 0.9.0
+
+- **Pack:** Download a copy, Delete, then Import the 0.9.0 `nxkit.zip`, as above. The composer then lists 36 components, seven of them new (Waterfall chart, Scoring table, 2x2 matrix, Mekko chart, Funnel, Benchmark bars, Insight card).
+- **Your own pages:** they keep working. Two things to check:
+  - A Roadmap that sets *Starts on* and *Ends on* dates now also needs **Time range** set to *Between the two dates below*. Without it the roadmap runs from the earliest to the latest item.
+  - The Trend chart now shows up to 10 split values, so a chart saved with *Most split values to show* above 6 may show more series than before.
+- **Showcase:** import `nxkit-showcase-v0.9.2.zip` over your existing solution (same name, confirm the overwrite). It adds two tables, *NXKit Options* and *NXKit Initiatives*, and five Gantt columns on *NXKit Roadmap*. Then open Home and select **Load sample data**: it fills the two new tables and leaves the others alone. Existing Roadmap rows keep empty Gantt columns; select **Reset** and then **Load sample data** if you want the full Gantt example (this replaces all sample rows).
+- **Approval workflow:** 0.9.2 doesn't include one. A workflow you imported with an earlier showcase stays in your solution and keeps working.
+
 Tested on a page in use: after Delete and Import the page rendered exactly as before, with its custom labels. Keep the Download copy until you've checked your own pages.
 
 ## Known limits and troubleshooting

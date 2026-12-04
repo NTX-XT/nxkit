@@ -48,7 +48,7 @@ Download these from the [latest release](https://github.com/NTX-XT/nxkit/release
 3. Optional: **Solutions > Import** the showcase package, open `https://<your tenant>.nintex.app/nx-kit`, and select **Load sample data** on the Home page. The Action bar's Start approval button needs an approval workflow of your own (see the install guide); the package doesn't include one.
 4. In any page's composer, search the Components pane for a component (try *Kanban*). NX Kit components are listed under Custom Components.
 
-The full guide, including updating and troubleshooting, is in [docs/INSTALL.md](docs/INSTALL.md). Every property of every component is in [docs/COMPONENTS.md](docs/COMPONENTS.md). To build a risk dashboard from your own risk table, see [docs/RISK-DASHBOARD.md](docs/RISK-DASHBOARD.md).
+The full guide, including updating and troubleshooting, is in [docs/INSTALL.md](docs/INSTALL.md). Upgrading from 0.8.0? See [Upgrading from 0.8.0 to 0.9.0](docs/INSTALL.md#upgrading-from-080-to-090). Every property of every component is in [docs/COMPONENTS.md](docs/COMPONENTS.md). To build a risk dashboard from your own risk table, see [docs/RISK-DASHBOARD.md](docs/RISK-DASHBOARD.md).
 
 ## Requirements
 
