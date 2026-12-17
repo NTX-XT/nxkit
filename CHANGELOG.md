@@ -58,6 +58,7 @@ This release adds seven consulting-style components and changes two components.
 
 - Install guide: tells how to build the approval workflow for the **Start approval** button of the Action bar.
 - README, install guide, risk dashboard recipe and connector README: rewritten in ASD-STE100 Simplified Technical English.
+- README and install guide (2026-12-16): a new caution tells that NX Kit uses the Custom Components feature of Nintex Apps, which is in Beta and can change or be removed. The install guide PDF and `nxkit-all-files.zip` in the release are updated. The component pack did not change.
 
 ## 0.8.0 (2026-12-03, released together with 0.9.0)
 
