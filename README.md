@@ -6,6 +6,8 @@ The components replace the inline JavaScript that presales staff and builders of
 
 > **Caution:** Test NX Kit in your tenant before you show it to a customer. NX Kit is a beta that the Nintex partner team made for demos and proofs of concept. It is not a supported Nintex product. Report problems as [GitHub issues](https://github.com/NTX-XT/nxkit/issues).
 
+> **Caution:** NX Kit uses the Custom Components feature of Nintex Apps (component packs), which is in Beta. Beta features can change or be removed. Do not make a long-lived or production app depend on NX Kit without a plan to replace the components.
+
 ## What it looks like
 
 The release includes the showcase app. The app has one page for each component, with live sample data for a fictional company.
