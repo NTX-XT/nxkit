@@ -2,6 +2,8 @@
 
 Version 0.9.0. Download the files from the [latest release](https://github.com/NTX-XT/nxkit/releases/latest). The file `nxkit-all-files.zip` has all the files, and this guide as a PDF.
 
+**Caution:** NX Kit uses the Custom Components feature of Nintex Apps (component packs), which is in Beta. Beta features can change or be removed. Do not make a long-lived or production app depend on NX Kit without a plan to replace the components.
+
 ## Before you start
 
 You need these items:
